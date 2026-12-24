@@ -49,7 +49,7 @@ Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA */
 
 inline void Gb_Cpu::set_code_page( int i, uint8_t* p )
 {
-	state->code_map [i] = p - PAGE_OFFSET( i * (blargg_long) page_size );
+	state->code_map [i] = p - PAGE_OFFSET( i * (int32_t) page_size );
 }
 
 void Gb_Cpu::reset( void* unmapped )
@@ -90,9 +90,9 @@ static unsigned const n_flag = 0x40;
 static unsigned const h_flag = 0x20;
 static unsigned const c_flag = 0x10;
 
-bool Gb_Cpu::run( blargg_long cycle_count )
+bool Gb_Cpu::run( int32_t cycle_count )
 {
-	state_.remain = blargg_ulong (cycle_count + clocks_per_instr) / clocks_per_instr;
+	state_.remain = uint32_t (cycle_count + clocks_per_instr) / clocks_per_instr;
 	state_t s;
 	this->state = &s;
 	memcpy( &s, &this->state_, sizeof s );
@@ -128,8 +128,22 @@ loop:
 	check( (unsigned long) sp < 0x10000 );
 	check( (flags & ~0xF0) == 0 );
 
-	uint8_t const* instr = s.code_map [pc >> page_shift];
+	uint8_t const* instr;
 	unsigned op;
+
+	if ( (unsigned long) pc >= 0x10000 || (unsigned long) sp > 0x10000 || (flags & ~0xF0) != 0)
+	{
+		pc = 0; // Out of range value
+		sp = 0; // Out of range value
+		flags = 0; // Prohibited value
+		s.remain = 0;
+		goto stop;
+	}
+
+	instr = s.code_map [pc >> page_shift];
+
+	if ( (flags & ~0xF0) != 0 )
+		goto stop; // Prohibited value
 
 	// TODO: eliminate this special case
 	#if BLARGG_NONPORTABLE
@@ -679,7 +693,7 @@ loop:
 // Add 16-bit
 
 	{
-		blargg_ulong temp; // need more than 16 bits for carry
+		uint32_t temp; // need more than 16 bits for carry
 		unsigned prev;
 
 	case 0xF8: // LD HL,SP+imm

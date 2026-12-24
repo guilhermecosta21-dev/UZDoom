@@ -120,7 +120,7 @@ Blip_Buffer::blargg_err_t Blip_Buffer::set_sample_rate( long new_rate, int msec 
 	return 0; // success
 }
 
-blip_resampled_time_t Blip_Buffer::clock_rate_factor( long rate ) const
+blip_resampled_time_t Blip_Buffer::clock_rate_factor( uint32_t rate ) const
 {
 	double ratio = (double) sample_rate_ / rate;
 	blip_long factor = (blip_long) floor( ratio * (1L << BLIP_BUFFER_ACCURACY) + 0.5 );
@@ -148,7 +148,11 @@ void Blip_Buffer::end_frame( blip_time_t t )
 
 void Blip_Buffer::remove_silence( long count )
 {
-	assert( count <= samples_avail() ); // tried to remove more samples than available
+	assert( count <= samples_avail() );
+
+	if (count > samples_avail()) // tried to remove more samples than available
+		count = samples_avail();
+
 	offset_ -= (blip_resampled_time_t) count << BLIP_BUFFER_ACCURACY;
 }
 

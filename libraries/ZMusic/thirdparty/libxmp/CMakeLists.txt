@@ -14,6 +14,7 @@ add_library(libxmp OBJECT
     src/scan.c
     src/control.c
     src/far_extras.c
+    src/flt_extras.c
     src/med_extras.c
     src/filter.c
     src/effects.c
@@ -31,6 +32,7 @@ add_library(libxmp OBJECT
     src/mix_paula.c
 	src/flow.c
 	src/rng.c
+	src/path.c
     src/win32.c
     src/loaders/common.c
     src/loaders/iff.c

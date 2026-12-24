@@ -66,10 +66,28 @@ static byte const* get_gd3_str( byte const* in, byte const* end, char* field )
 	int len = (mid - in) / 2 - 1;
 	if ( len > 0 )
 	{
-		len = min( len, (int) Gme_File::max_field_ );
-		field [len] = 0;
+		int max_len = ((int) Gme_File::max_field_) - 1;
+		int o = 0;
 		for ( int i = 0; i < len; i++ )
-			field [i] = (in [i * 2 + 1] ? '?' : in [i * 2]); // TODO: convert to utf-8
+		{
+			unsigned short unicode_data = in [i * 2 + 1] << 8 | in [i * 2];
+			if ( unicode_data < 0x80 && o < max_len )
+			{
+				field[o++] = (unsigned char)unicode_data;
+			}
+			else if ( unicode_data < 0x800 && o < max_len-1 )
+			{
+				field[o++] = 0xC0 | (unsigned char)(unicode_data >> 6);
+				field[o++] = 0x80 | (unsigned char)(unicode_data & 0x3f);
+			}
+			else if ( o < max_len-2 )
+			{
+				field[o++] = 0xE0 | (unsigned char)(unicode_data >> 12);
+				field[o++] = 0x80 | (unsigned char)((unicode_data >> 6) & 0x3f);
+				field[o++] = 0x80 | (unsigned char)(unicode_data & 0x3f);
+			}
+		}
+		field[o] = 0;
 	}
 	return mid;
 }
@@ -87,7 +105,8 @@ static void parse_gd3( byte const* in, byte const* end, track_info_t* out )
 	in = get_gd3_pair( in, end, out->author );
 	in = get_gd3_str ( in, end, out->copyright );
 	in = get_gd3_pair( in, end, out->dumper );
-	in = get_gd3_str ( in, end, out->comment );
+	/*in =*/ get_gd3_str ( in, end, out->comment );
+	out->isUtf8 = 1;
 }
 
 static int const gd3_header_size = 12;
@@ -221,15 +240,15 @@ void Vgm_Emu::set_tempo_( double t )
 {
 	if ( psg_rate )
 	{
-		vgm_rate = (long) (44100 * t + 0.5);
-		blip_time_factor = (long) floor( double (1L << blip_time_bits) / vgm_rate * psg_rate + 0.5 );
+		vgm_rate = (uint32_t) (44100u * t + 0.5);
+		blip_time_factor = (uint64_t) floor( double (1L << blip_time_bits) / vgm_rate * psg_rate + 0.5 );
 		//debug_printf( "blip_time_factor: %ld\n", blip_time_factor );
 		//debug_printf( "vgm_rate: %ld\n", vgm_rate );
 		// TODO: remove? calculates vgm_rate more accurately (above differs at most by one Hz only)
 		//blip_time_factor = (long) floor( double (1L << blip_time_bits) * psg_rate / 44100 / t + 0.5 );
 		//vgm_rate = (long) floor( double (1L << blip_time_bits) * psg_rate / blip_time_factor + 0.5 );
 
-		fm_time_factor = 2 + (long) floor( fm_rate * (1L << fm_time_bits) / vgm_rate + 0.5 );
+		fm_time_factor = 2 + (uint64_t) floor( fm_rate * (1L << fm_time_bits) / vgm_rate + 0.5 );
 	}
 }
 
@@ -341,6 +360,10 @@ blargg_err_t Vgm_Emu::load_mem_( byte const* new_data, long new_size )
 	psg_rate = get_le32( h.psg_rate );
 	if ( !psg_rate )
 		psg_rate = 3579545;
+	else if ( psg_rate < 1000000 )
+		psg_rate = 1000000;
+	else if ( psg_rate > 100000000 )
+		psg_rate = 100000000 ;
 	psg_dual = ( psg_rate & 0x40000000 ) != 0;
 	psg_t6w28 = ( psg_rate & 0x80000000 ) != 0;
 	psg_rate &= 0x0FFFFFFF;
