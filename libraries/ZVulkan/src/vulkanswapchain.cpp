@@ -10,12 +10,6 @@
 #include <Windows.h>
 #endif
 
-#if defined(WIN32)
-#define NOMINMAX
-#define WIN32_MEAN_AND_LEAN
-#include <Windows.h>
-#endif
-
 VulkanSwapChain::VulkanSwapChain(VulkanDevice* device) : device(device)
 {
 }
@@ -212,7 +206,6 @@ int VulkanSwapChain::AcquireImage(VulkanSemaphore* semaphore, VulkanFence* fence
 	else
 	{
 		VulkanError("Failed to acquire next image!");
-		return -1;
 	}
 }
 
