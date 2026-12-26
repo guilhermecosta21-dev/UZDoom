@@ -254,8 +254,8 @@ std::unique_ptr<VulkanPipeline> VkRenderPassSetup::CreatePipeline(const VkPipeli
 	{
 		program = fb->GetShaderManager()->Get(key.EffectState, key.AlphaTest, PassKey.DrawBuffers > 1 ? GBUFFER_PASS : NORMAL_PASS);
 	}
-	builder.AddVertexShader(program->vert.get());
-	builder.AddFragmentShader(program->frag.get());
+	builder.AddVertexShader(program->vert);
+	builder.AddFragmentShader(program->frag);
 
 	const VkVertexFormat &vfmt = *fb->GetRenderPassManager()->GetVertexFormat(key.VertexFormat);
 
@@ -380,8 +380,8 @@ void VkPPRenderPassSetup::CreatePipeline(const VkPPRenderPassKey& key)
 {
 	GraphicsPipelineBuilder builder;
 	builder.Cache(fb->GetRenderPassManager()->GetCache());
-	builder.AddVertexShader(key.Shader->VertexShader.get());
-	builder.AddFragmentShader(key.Shader->FragmentShader.get());
+	builder.AddVertexShader(key.Shader->VertexShader);
+	builder.AddFragmentShader(key.Shader->FragmentShader);
 
 	builder.AddVertexBufferBinding(0, sizeof(FFlatVertex));
 	builder.AddVertexAttribute(0, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(FFlatVertex, x));
