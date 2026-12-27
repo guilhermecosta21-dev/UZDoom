@@ -47,10 +47,12 @@
 #include "SpirvIntrinsics.h"
 
 #include <algorithm>
+#include <climits>
 
 namespace glslang {
 
 class TIntermAggregate;
+class TIntermTyped;
 
 const int GlslangMaxTypeLength = 200;  // TODO: need to print block/struct one member per line, so this can stay bounded
 
@@ -85,6 +87,7 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
     bool      image : 1;  // image, combined should be false
     bool   combined : 1;  // true means texture is combined with a sampler, false means texture with no sampler
     bool    sampler : 1;  // true means a pure sampler, other fields should be clear()
+    bool   tileQCOM : 1;  // is tile shading attachment
 
     unsigned int vectorSize : 3;  // vector return type size.
     // Some languages support structures as sample results.  Storing the whole structure in the
@@ -127,6 +130,15 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
     bool isShadow()      const { return shadow; }
     bool isArrayed()     const { return arrayed; }
 
+    bool isTileAttachmentQCOM() const { return tileQCOM; }
+
+    // For combined sampler, returns the underlying texture. Otherwise, returns identity.
+    TSampler removeCombined() const {
+        TSampler result = *this;
+        result.combined = false;
+        return result;
+    }
+
     void clear()
     {
         type = EbtVoid;
@@ -139,6 +151,7 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
         sampler = false;
         external = false;
         yuv = false;
+        tileQCOM = false;
 
 #ifdef ENABLE_HLSL
         clearReturnStruct();
@@ -220,7 +233,8 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
             isCombined() == right.isCombined() &&
          isPureSampler() == right.isPureSampler() &&
             isExternal() == right.isExternal() &&
-                 isYuv() == right.isYuv()
+                 isYuv() == right.isYuv() &&
+  isTileAttachmentQCOM() == right.isTileAttachmentQCOM()
 #ifdef ENABLE_HLSL
       && getVectorSize() == right.getVectorSize() &&
   getStructReturnIndex() == right.getStructReturnIndex()
@@ -233,9 +247,9 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
         return ! operator==(right);
     }
 
-    TString getString() const
+    std::string getString() const
     {
-        TString s;
+        std::string s;
 
         if (isPureSampler()) {
             s.append("sampler");
@@ -246,6 +260,14 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
         case EbtInt:    s.append("i");   break;
         case EbtUint:   s.append("u");   break;
         case EbtFloat16: s.append("f16"); break;
+        case EbtBFloat16: s.append("bf16"); break;
+        case EbtFloatE5M2: s.append("fe5m2"); break;
+        case EbtFloatE4M3: s.append("fe4m3"); break;
+        case EbtFloatE2M1: s.append("fe2m1"); break;
+        case EbtFloatE3M2: s.append("fe3m2"); break;
+        case EbtFloatE2M3: s.append("fe2m3"); break;
+        case EbtFloatUE8M0: s.append("fue8m0"); break;
+        case EbtFloatMXINT8: s.append("fmxint8"); break;
         case EbtInt8:   s.append("i8");  break;
         case EbtUint16: s.append("u8");  break;
         case EbtInt16:  s.append("i16"); break;
@@ -259,6 +281,8 @@ struct TSampler {   // misnomer now; includes images, textures without sampler, 
                 s.append("attachmentEXT");
             else if (isSubpass())
                 s.append("subpass");
+            else if (isTileAttachmentQCOM())
+                s.append("attachmentQCOM");
             else
                 s.append("image");
         } else if (isCombined()) {
@@ -500,6 +524,7 @@ public:
         spirvByReference = false;
         spirvLiteral = false;
         defaultBlock = false;
+        usedByAtomic = false;
     }
 
     // drop qualifiers that don't belong in a temporary variable
@@ -519,6 +544,7 @@ public:
         spirvDecorate = nullptr;
         spirvByReference = false;
         spirvLiteral = false;
+        usedByAtomic = false;
     }
 
     void clearInterstage()
@@ -600,6 +626,7 @@ public:
     bool nullInit : 1;
     bool spirvByReference : 1;
     bool spirvLiteral : 1;
+    bool usedByAtomic : 1; // EXT_descriptor_heap
     bool isWriteOnly() const { return writeonly; }
     bool isReadOnly() const { return readonly; }
     bool isRestrict() const { return restrict; }
@@ -618,7 +645,8 @@ public:
     bool bufferReferenceNeedsVulkanMemoryModel() const
     {
         // include qualifiers that map to load/store availability/visibility/nonprivate memory access operands
-        return subgroupcoherent || workgroupcoherent || queuefamilycoherent || devicecoherent || coherent || nonprivate;
+        return shadercallcoherent || subgroupcoherent || workgroupcoherent || queuefamilycoherent ||
+               devicecoherent || coherent || volatil || nonprivate;
     }
     bool isInterpolation() const
     {
@@ -643,6 +671,8 @@ public:
     bool isSpirvByReference() const { return spirvByReference; }
     void setSpirvLiteral() { spirvLiteral = true; }
     bool isSpirvLiteral() const { return spirvLiteral; }
+    void setUsedByAtomic() { usedByAtomic = true; }
+    bool isUsedByAtomic() const { return usedByAtomic; }
 
     bool isPipeInput() const
     {
@@ -787,8 +817,8 @@ public:
             break;
         case EbsPushConstant :
             storage = EvqUniform;
-            layoutSet = TQualifier::layoutSetEnd;
-            layoutBinding = TQualifier::layoutBindingEnd;
+            layoutSet = TQualifier::layoutNotSet;
+            layoutBinding = TQualifier::layoutNotSet;
             break;
         default:
             break;
@@ -807,6 +837,9 @@ public:
     }
     bool isHitObjectAttrNV() const {
         return storage == EvqHitObjectAttrNV;
+    }
+    bool isHitObjectAttrEXT() const {
+        return storage == EvqHitObjectAttrEXT;
     }
 
     // True if this type of IO is supposed to be arrayed with extra level for per-vertex data
@@ -836,6 +869,7 @@ public:
 
         layoutPushConstant = false;
         layoutBufferReference = false;
+        layoutDescriptorBufferType = false;
         layoutPassthrough = false;
         layoutViewportRelative = false;
         // -2048 as the default value indicating layoutSecondaryViewportRelative is not set
@@ -844,14 +878,24 @@ public:
         layoutFullQuads = false;
         layoutQuadDeriv = false;
         layoutHitObjectShaderRecordNV = false;
+        layoutHitObjectShaderRecordEXT = false;
         layoutBindlessSampler = false;
         layoutBindlessImage = false;
         layoutBufferReferenceAlign = layoutBufferReferenceAlignEnd;
         layoutFormat = ElfNone;
 
+        layoutTileAttachmentQCOM = false;
+
         clearInterstageLayout();
 
         layoutSpecConstantId = layoutSpecConstantIdEnd;
+        layoutBank = layoutBankEnd;
+        layoutDescriptorHeap = false;
+        layoutDescriptorStride = layoutDescriptorStrideEnd;
+        layoutDescriptorSize = layoutDescriptorSizeEnd;
+        layoutHeapOffset = 0;
+        layoutHeapOffsetNode = nullptr;
+        descriptorHeapDescriptorNode = false;
     }
     void clearInterstageLayout()
     {
@@ -881,6 +925,7 @@ public:
                hasFormat() ||
                isShaderRecord() ||
                isPushConstant() ||
+               isBufferType() ||
                hasBufferReference();
     }
     bool hasLayout() const
@@ -893,6 +938,7 @@ public:
     TLayoutPacking layoutPacking : 4;
     int layoutOffset;
     int layoutAlign;
+    int layoutMemberOffset;
 
                  unsigned int layoutLocation             : 12;
     static const unsigned int layoutLocationEnd      =  0xFFF;
@@ -900,10 +946,10 @@ public:
                  unsigned int layoutComponent            :  3;
     static const unsigned int layoutComponentEnd      =     4;
 
-                 unsigned int layoutSet                  :  7;
+                 int layoutSet;
     static const unsigned int layoutSetEnd           =   0x3F;
 
-                 unsigned int layoutBinding              : 16;
+                 int layoutBinding;
     static const unsigned int layoutBindingEnd      =  0xFFFF;
 
                  unsigned int layoutIndex                :  8;
@@ -921,11 +967,20 @@ public:
                  unsigned int layoutXfbOffset            : 13;
     static const unsigned int layoutXfbOffsetEnd     = 0x1FFF;
 
-                 unsigned int layoutAttachment           :  8;  // for input_attachment_index
-    static const unsigned int layoutAttachmentEnd      = 0XFF;
+                 unsigned int layoutAttachment;                 // for input_attachment_index
+    static const unsigned int layoutAttachmentEnd = INT_MAX;
 
-                 unsigned int layoutSpecConstantId       : 11;
-    static const unsigned int layoutSpecConstantIdEnd = 0x7FF;
+                 unsigned int layoutSpecConstantId;
+    static const unsigned int layoutSpecConstantIdEnd = UINT_MAX;
+
+                 unsigned int layoutBank                 : 4;
+    static const unsigned int layoutBankEnd            = 0xF;
+
+                 unsigned int layoutDescriptorStride;
+    static const unsigned int layoutDescriptorStrideEnd = 0x0;
+
+                 unsigned int layoutDescriptorSize;
+    static const unsigned int layoutDescriptorSizeEnd = 0x0;
 
     // stored as log2 of the actual alignment value
                  unsigned int layoutBufferReferenceAlign :  6;
@@ -935,6 +990,7 @@ public:
 
     bool layoutPushConstant;
     bool layoutBufferReference;
+    bool layoutDescriptorBufferType;
     bool layoutPassthrough;
     bool layoutViewportRelative;
     int layoutSecondaryViewportRelativeOffset;
@@ -942,6 +998,11 @@ public:
     bool layoutFullQuads;
     bool layoutQuadDeriv;
     bool layoutHitObjectShaderRecordNV;
+    bool layoutHitObjectShaderRecordEXT;
+    bool layoutDescriptorHeap;
+    bool descriptorHeapDescriptorNode;
+    int layoutHeapOffset;
+    TIntermTyped* layoutHeapOffsetNode;
 
     // GL_EXT_spirv_intrinsics
     int spirvStorageClass;
@@ -949,6 +1010,8 @@ public:
 
     bool layoutBindlessSampler;
     bool layoutBindlessImage;
+
+    bool layoutTileAttachmentQCOM;
 
     bool hasUniformLayout() const
     {
@@ -965,9 +1028,10 @@ public:
         layoutPacking = ElpNone;
         layoutOffset = layoutNotSet;
         layoutAlign = layoutNotSet;
+        layoutMemberOffset = layoutNotSet;
 
-        layoutSet = layoutSetEnd;
-        layoutBinding = layoutBindingEnd;
+        layoutSet = layoutNotSet;
+        layoutBinding = layoutNotSet;
         layoutAttachment = layoutAttachmentEnd;
     }
 
@@ -995,11 +1059,11 @@ public:
     }
     bool hasSet() const
     {
-        return layoutSet != layoutSetEnd;
+        return layoutSet != layoutNotSet;
     }
     bool hasBinding() const
     {
-        return layoutBinding != layoutBindingEnd;
+        return layoutBinding != layoutNotSet;
     }
     bool hasOffset() const
     {
@@ -1048,9 +1112,11 @@ public:
     TLayoutFormat getFormat() const { return layoutFormat; }
     bool isPushConstant() const { return layoutPushConstant; }
     bool isShaderRecord() const { return layoutShaderRecord; }
+    bool isBufferType() const { return layoutDescriptorBufferType; }
     bool isFullQuads() const { return layoutFullQuads; }
     bool isQuadDeriv() const { return layoutQuadDeriv; }
     bool hasHitObjectShaderRecordNV() const { return layoutHitObjectShaderRecordNV; }
+    bool hasHitObjectShaderRecordEXT() const { return layoutHitObjectShaderRecordEXT; }
     bool hasBufferReference() const { return layoutBufferReference; }
     bool hasBufferReferenceAlign() const
     {
@@ -1068,6 +1134,10 @@ public:
     {
         return layoutBindlessImage;
     }
+    bool isTileAttachmentQCOM() const
+    {
+        return layoutTileAttachmentQCOM;
+    }
 
     // GL_EXT_spirv_intrinsics
     bool hasSpirvDecorate() const { return spirvDecorate != nullptr; }
@@ -1083,6 +1153,14 @@ public:
         // Not the same thing as being a specialization constant, this
         // is just whether or not it was declared with an ID.
         return layoutSpecConstantId != layoutSpecConstantIdEnd;
+    }
+    bool hasBank() const
+    {
+        return layoutBank != layoutBankEnd;
+    }
+    bool hasMemberOffset() const
+    {
+        return layoutMemberOffset != layoutNotSet;
     }
     bool isSpecConstant() const
     {
@@ -1281,7 +1359,13 @@ public:
     }
 };
 
-// Qualifiers that don't need to be keep per object.  They have shader scope, not object scope.
+enum TDerivativeGroupExtension {
+    EdgNone,
+    EdgNV,
+    EdgKHR,
+};
+
+// Qualifiers that don't need to be kept per object.  They have shader scope, not object scope.
 // So, they will not be part of TType, TQualifier, etc.
 struct TShaderQualifiers {
     TLayoutGeometry geometry; // geometry/tessellation shader in/out primitives
@@ -1307,10 +1391,14 @@ struct TShaderQualifiers {
     int numViews;             // multiview extenstions
     TInterlockOrdering interlockOrdering;
     bool layoutOverrideCoverage;        // true if layout override_coverage set
-    bool layoutDerivativeGroupQuads;    // true if layout derivative_group_quadsNV set
-    bool layoutDerivativeGroupLinear;   // true if layout derivative_group_linearNV set
+    bool layoutDerivativeGroupQuads;    // true if a derivative_group_quads* layout is set
+    bool layoutDerivativeGroupLinear;   // true if a derivative_group_linear* layout is set
+    TDerivativeGroupExtension derivativeGroupExtension;
     int primitives;                     // mesh shader "max_primitives"DerivativeGroupLinear;   // true if layout derivative_group_linearNV set
     bool layoutPrimitiveCulling;        // true if layout primitive_culling set
+    bool layoutNonCoherentTileAttachmentReadQCOM; // fragment shaders -- per object
+    int  layoutTileShadingRateQCOM[3];  // compute shader
+    bool layoutTileShadingRateQCOMNotDefault[3];  // compute shader
     TLayoutDepth getDepth() const { return layoutDepth; }
     TLayoutStencil getStencil() const { return layoutStencil; }
 
@@ -1346,7 +1434,15 @@ struct TShaderQualifiers {
         layoutOverrideCoverage      = false;
         layoutDerivativeGroupQuads  = false;
         layoutDerivativeGroupLinear = false;
+        derivativeGroupExtension    = EdgNone;
         layoutPrimitiveCulling      = false;
+        layoutNonCoherentTileAttachmentReadQCOM = false;
+        layoutTileShadingRateQCOM[0] = 0;
+        layoutTileShadingRateQCOM[1] = 0;
+        layoutTileShadingRateQCOM[2] = 0;
+        layoutTileShadingRateQCOMNotDefault[0] = false;
+        layoutTileShadingRateQCOMNotDefault[1] = false;
+        layoutTileShadingRateQCOMNotDefault[2] = false;
         primitives                  = TQualifier::layoutNotSet;
         interlockOrdering = EioNone;
     }
@@ -1410,12 +1506,23 @@ struct TShaderQualifiers {
             layoutDerivativeGroupQuads = src.layoutDerivativeGroupQuads;
         if (src.layoutDerivativeGroupLinear)
             layoutDerivativeGroupLinear = src.layoutDerivativeGroupLinear;
+        if (src.derivativeGroupExtension != EdgNone)
+            derivativeGroupExtension = src.derivativeGroupExtension;
         if (src.primitives != TQualifier::layoutNotSet)
             primitives = src.primitives;
         if (src.interlockOrdering != EioNone)
             interlockOrdering = src.interlockOrdering;
         if (src.layoutPrimitiveCulling)
             layoutPrimitiveCulling = src.layoutPrimitiveCulling;
+        if (src.layoutNonCoherentTileAttachmentReadQCOM)
+            layoutNonCoherentTileAttachmentReadQCOM = src.layoutNonCoherentTileAttachmentReadQCOM;
+        for (int i = 0; i < 3; ++i) {
+            if (src.layoutTileShadingRateQCOM[i] > 1)
+                layoutTileShadingRateQCOM[i] = src.layoutTileShadingRateQCOM[i];
+        }
+        for (int i = 0; i < 3; ++i) {
+            layoutTileShadingRateQCOMNotDefault[i] = src.layoutTileShadingRateQCOMNotDefault[i] || layoutTileShadingRateQCOMNotDefault[i];
+        }
     }
 };
 
@@ -1464,6 +1571,9 @@ public:
     bool coopmatNV  : 1;
     bool coopmatKHR : 1;
     bool coopvecNV  : 1;
+    bool longVector : 1;
+    bool tileAttachmentQCOM: 1;
+    uint32_t tensorRankARM : 4;
     TArraySizes* arraySizes;
     const TType* userDef;
     TSourceLoc loc;
@@ -1475,10 +1585,16 @@ public:
     bool isCoopmatNV() const { return coopmatNV; }
     bool isCoopmatKHR() const { return coopmatKHR; }
     bool isCoopvecNV() const { return coopvecNV; }
-    bool isCoopmatOrvec() const { return isCoopmat() || isCoopvecNV(); }
+    bool isCoopmatOrvec() const { return isCoopmat() || isCoopvecNV() || isLongVector(); }
+    bool isLongVector() const { return longVector; }
+    bool isCoopvecOrLongVector() const { return isCoopvecNV() || isLongVector(); }
+    bool isTensorARM() const { return tensorRankARM; }
+    bool hasTypeParameter() const { return isCoopmat() || isCoopvecNV() || isLongVector() || isTensorARM(); }
 
     bool isTensorLayoutNV() const { return basicType == EbtTensorLayoutNV; }
     bool isTensorViewNV() const { return basicType == EbtTensorViewNV; }
+
+    const TTypeParameters* getTypeParameters() const { return typeParameters; }
 
     void initType(const TSourceLoc& l)
     {
@@ -1493,6 +1609,9 @@ public:
         coopmatNV = false;
         coopmatKHR = false;
         coopvecNV = false;
+        longVector = false;
+        tileAttachmentQCOM = false;
+        tensorRankARM = 0;
         spirvType = nullptr;
     }
 
@@ -1552,8 +1671,8 @@ public:
     // for "empty" type (no args) or simple scalar/vector/matrix
     explicit TType(TBasicType t = EbtVoid, TStorageQualifier q = EvqTemporary, int vs = 1, int mc = 0, int mr = 0,
                    bool isVector = false) :
-                            basicType(t), vectorSize(static_cast<uint32_t>(vs) & 0b1111), matrixCols(static_cast<uint32_t>(mc) & 0b1111), matrixRows(static_cast<uint32_t>(mr) & 0b1111), vector1(isVector && vs == 1), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false),
-                            arraySizes(nullptr), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(nullptr),
+                            basicType(t), vectorSize(static_cast<uint32_t>(vs) & 0b1111), matrixCols(static_cast<uint32_t>(mc) & 0b1111), matrixRows(static_cast<uint32_t>(mr) & 0b1111), vector1(isVector && vs == 1), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false), longVector(false),
+                            tileAttachmentQCOM(false), tensorRankARM(0), arraySizes(nullptr), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(nullptr),
                             spirvType(nullptr)
                             {
                                 assert(vs >= 0);
@@ -1568,8 +1687,8 @@ public:
     // for explicit precision qualifier
     TType(TBasicType t, TStorageQualifier q, TPrecisionQualifier p, int vs = 1, int mc = 0, int mr = 0,
           bool isVector = false) :
-                            basicType(t), vectorSize(static_cast<uint32_t>(vs) & 0b1111), matrixCols(static_cast<uint32_t>(mc) & 0b1111), matrixRows(static_cast<uint32_t>(mr) & 0b1111), vector1(isVector && vs == 1), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false),
-                            arraySizes(nullptr), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(nullptr),
+                            basicType(t), vectorSize(static_cast<uint32_t>(vs) & 0b1111), matrixCols(static_cast<uint32_t>(mc) & 0b1111), matrixRows(static_cast<uint32_t>(mr) & 0b1111), vector1(isVector && vs == 1), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false), longVector(false),
+                            tileAttachmentQCOM(false), tensorRankARM(0), arraySizes(nullptr), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(nullptr),
                             spirvType(nullptr)
                             {
                                 assert(vs >= 0);
@@ -1586,8 +1705,8 @@ public:
     // for turning a TPublicType into a TType, using a shallow copy
     explicit TType(const TPublicType& p) :
                             basicType(p.basicType),
-                            vectorSize(p.vectorSize), matrixCols(p.matrixCols), matrixRows(p.matrixRows), vector1(false), coopmatNV(p.coopmatNV), coopmatKHR(p.coopmatKHR), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(p.coopvecNV),
-                            arraySizes(p.arraySizes), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(p.typeParameters),
+                            vectorSize(p.vectorSize), matrixCols(p.matrixCols), matrixRows(p.matrixRows), vector1(false), coopmatNV(p.coopmatNV), coopmatKHR(p.coopmatKHR), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(p.coopvecNV), longVector(p.longVector),
+                            tileAttachmentQCOM(p.tileAttachmentQCOM), tensorRankARM(p.tensorRankARM), arraySizes(p.arraySizes), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(p.typeParameters),
                             spirvType(p.spirvType)
                             {
                                 if (basicType == EbtSampler)
@@ -1637,14 +1756,20 @@ public:
                                         coopmatKHRUseValid = true;
                                     }
                                 }
-                                if (p.isCoopvecNV() && p.typeParameters) {
+                                if ((p.isCoopvecNV() || p.isLongVector()) && p.typeParameters) {
                                     basicType = p.typeParameters->basicType;
+                                }
+                                if (p.isTensorARM() && p.typeParameters) {
+                                    basicType = p.typeParameters->basicType;
+                                    if (p.typeParameters->arraySizes->getNumDims() > 0) {
+                                        tensorRankARM = static_cast<uint32_t>(p.typeParameters->arraySizes->getDimSize(0)) & 0b1111;
+                                    }
                                 }
                             }
     // for construction of sampler types
     TType(const TSampler& sampler, TStorageQualifier q = EvqUniform, TArraySizes* as = nullptr) :
-        basicType(EbtSampler), vectorSize(1u), matrixCols(0u), matrixRows(0u), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false),
-        arraySizes(as), structure(nullptr), fieldName(nullptr), typeName(nullptr),
+        basicType(EbtSampler), vectorSize(1u), matrixCols(0u), matrixRows(0u), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false), longVector(false),
+        tileAttachmentQCOM(false), tensorRankARM(0), arraySizes(as), structure(nullptr), fieldName(nullptr), typeName(nullptr),
         sampler(sampler), typeParameters(nullptr), spirvType(nullptr)
     {
         qualifier.clear();
@@ -1653,53 +1778,11 @@ public:
     // to efficiently make a dereferenced type
     // without ever duplicating the outer structure that will be thrown away
     // and using only shallow copy
-    TType(const TType& type, int derefIndex, bool rowMajor = false)
-                            {
-                                if (type.isArray()) {
-                                    shallowCopy(type);
-                                    if (type.getArraySizes()->getNumDims() == 1) {
-                                        arraySizes = nullptr;
-                                    } else {
-                                        // want our own copy of the array, so we can edit it
-                                        arraySizes = new TArraySizes;
-                                        arraySizes->copyDereferenced(*type.arraySizes);
-                                    }
-                                } else if (type.basicType == EbtStruct || type.basicType == EbtBlock) {
-                                    // do a structure dereference
-                                    const TTypeList& memberList = *type.getStruct();
-                                    shallowCopy(*memberList[derefIndex].type);
-                                    return;
-                                } else {
-                                    // do a vector/matrix dereference
-                                    shallowCopy(type);
-                                    if (matrixCols > 0) {
-                                        // dereference from matrix to vector
-                                        if (rowMajor)
-                                            vectorSize = matrixCols;
-                                        else
-                                            vectorSize = matrixRows;
-                                        matrixCols = 0;
-                                        matrixRows = 0;
-                                        if (vectorSize == 1)
-                                            vector1 = true;
-                                    } else if (isVector()) {
-                                        // dereference from vector to scalar
-                                        vectorSize = 1;
-                                        vector1 = false;
-                                    } else if (isCoopMat() || isCoopVecNV()) {
-                                        coopmatNV = false;
-                                        coopmatKHR = false;
-                                        coopmatKHRuse = 0;
-                                        coopmatKHRUseValid = false;
-                                        coopvecNV = false;
-                                        typeParameters = nullptr;
-                                    }
-                                }
-                            }
+    TType(const TType& type, int derefIndex, bool rowMajor = false);
     // for making structures, ...
     TType(TTypeList* userDef, const TString& n) :
-                            basicType(EbtStruct), vectorSize(1), matrixCols(0), matrixRows(0), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false),
-                            arraySizes(nullptr), structure(userDef), fieldName(nullptr), typeParameters(nullptr),
+                            basicType(EbtStruct), vectorSize(1), matrixCols(0), matrixRows(0), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false), longVector(false),
+                            tileAttachmentQCOM(false), tensorRankARM(0), arraySizes(nullptr), structure(userDef), fieldName(nullptr), typeParameters(nullptr),
                             spirvType(nullptr)
                             {
                                 sampler.clear();
@@ -1708,8 +1791,8 @@ public:
                             }
     // For interface blocks
     TType(TTypeList* userDef, const TString& n, const TQualifier& q) :
-                            basicType(EbtBlock), vectorSize(1), matrixCols(0), matrixRows(0), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false),
-                            qualifier(q), arraySizes(nullptr), structure(userDef), fieldName(nullptr), typeParameters(nullptr),
+                            basicType(EbtBlock), vectorSize(1), matrixCols(0), matrixRows(0), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false), longVector(false),
+                            tileAttachmentQCOM(false), tensorRankARM(0), qualifier(q), arraySizes(nullptr), structure(userDef), fieldName(nullptr), typeParameters(nullptr),
                             spirvType(nullptr)
                             {
                                 sampler.clear();
@@ -1717,8 +1800,8 @@ public:
                             }
     // for block reference (first parameter must be EbtReference)
     explicit TType(TBasicType t, const TType &p, const TString& n) :
-                            basicType(t), vectorSize(1), matrixCols(0), matrixRows(0), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false),
-                            arraySizes(nullptr), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(nullptr),
+                            basicType(t), vectorSize(1), matrixCols(0), matrixRows(0), vector1(false), coopmatNV(false), coopmatKHR(false), coopmatKHRuse(0), coopmatKHRUseValid(false), coopvecNV(false), longVector(false),
+                            tileAttachmentQCOM(false), tensorRankARM(0), arraySizes(nullptr), structure(nullptr), fieldName(nullptr), typeName(nullptr), typeParameters(nullptr),
                             spirvType(nullptr)
                             {
                                 assert(t == EbtReference);
@@ -1728,36 +1811,12 @@ public:
                                 qualifier.storage = p.qualifier.storage;
                                 referentType = p.clone();
                             }
-    virtual ~TType() {}
+    virtual ~TType();
 
     // Not for use across pool pops; it will cause multiple instances of TType to point to the same information.
     // This only works if that information (like a structure's list of types) does not change and
     // the instances are sharing the same pool.
-    void shallowCopy(const TType& copyOf)
-    {
-        basicType = copyOf.basicType;
-        sampler = copyOf.sampler;
-        qualifier = copyOf.qualifier;
-        vectorSize = copyOf.vectorSize;
-        matrixCols = copyOf.matrixCols;
-        matrixRows = copyOf.matrixRows;
-        vector1 = copyOf.vector1;
-        arraySizes = copyOf.arraySizes;  // copying the pointer only, not the contents
-        fieldName = copyOf.fieldName;
-        typeName = copyOf.typeName;
-        if (isStruct()) {
-            structure = copyOf.structure;
-        } else {
-            referentType = copyOf.referentType;
-        }
-        typeParameters = copyOf.typeParameters;
-        spirvType = copyOf.spirvType;
-        coopmatNV = copyOf.isCoopMatNV();
-        coopmatKHR = copyOf.isCoopMatKHR();
-        coopmatKHRuse = copyOf.coopmatKHRuse;
-        coopmatKHRUseValid = copyOf.coopmatKHRUseValid;
-        coopvecNV = copyOf.isCoopVecNV();
-    }
+    void shallowCopy(const TType& copyOf);
 
     // Make complete copy of the whole type graph rooted at 'copyOf'.
     void deepCopy(const TType& copyOf)
@@ -1796,6 +1855,7 @@ public:
         return *typeName;
     }
 
+    virtual bool hasFieldName() const { return (fieldName != nullptr); }
     virtual const TString& getFieldName() const
     {
         assert(fieldName);
@@ -1840,7 +1900,7 @@ public:
     virtual const TTypeParameters* getTypeParameters() const { return typeParameters; }
     virtual       TTypeParameters* getTypeParameters()       { return typeParameters; }
 
-    virtual bool isScalar() const { return ! isVector() && ! isMatrix() && ! isStruct() && ! isArray() && ! isCoopVecNV(); }
+    virtual bool isScalar() const { return ! isVector() && ! isMatrix() && ! isStruct() && ! isArray() && ! isCoopVecNV() && ! isLongVector(); }
     virtual bool isScalarOrVec1() const { return isScalar() || vector1; }
     virtual bool isScalarOrVector() const { return !isMatrix() && !isStruct() && !isArray(); }
     virtual bool isVector() const { return vectorSize > 1u || vector1; }
@@ -1854,7 +1914,7 @@ public:
     virtual void updateImplicitArraySize(int size) { assert(isArray()); arraySizes->updateImplicitSize(size); }
     virtual void setImplicitlySized(bool isImplicitSized) { arraySizes->setImplicitlySized(isImplicitSized); }
     virtual bool isStruct() const { return basicType == EbtStruct || basicType == EbtBlock; }
-    virtual bool isFloatingDomain() const { return basicType == EbtFloat || basicType == EbtDouble || basicType == EbtFloat16; }
+    virtual bool isFloatingDomain() const { return isTypeFloat(basicType); }
     virtual bool isIntegerDomain() const
     {
         switch (basicType) {
@@ -1875,7 +1935,9 @@ public:
     }
     virtual bool isOpaque() const { return basicType == EbtSampler
             || basicType == EbtAtomicUint || basicType == EbtAccStruct || basicType == EbtRayQuery
-            || basicType == EbtHitObjectNV; }
+            || basicType == EbtHitObjectNV || basicType == EbtHitObjectEXT || isTileAttachmentQCOM()
+            || isTensorARM();
+    }
     virtual bool isBuiltIn() const { return getQualifier().builtIn != EbvNone; }
 
     virtual bool isAttachmentEXT() const { return basicType == EbtSampler && getSampler().isAttachmentEXT(); }
@@ -1892,7 +1954,13 @@ public:
     bool isCoopMatNV() const { return coopmatNV; }
     bool isCoopMatKHR() const { return coopmatKHR; }
     bool isCoopVecNV() const { return coopvecNV; }
-    bool isCoopMatOrVec() const { return isCoopMat() || isCoopVecNV(); }
+    bool isCoopMatOrVec() const { return isCoopMat() || isCoopVecNV() || isLongVector(); }
+    bool isLongVector() const { return longVector; }
+    bool isCoopVecOrLongVector() const { return isCoopVecNV() || isLongVector(); }
+    bool isTileAttachmentQCOM() const { return tileAttachmentQCOM; }
+    bool isTensorARM() const { return tensorRankARM; }
+    bool hasTypeParameter() const { return isCoopMat() || isCoopVecNV() || isLongVector() || isTensorARM(); }
+    int getTensorRankARM() const { return static_cast<int>(tensorRankARM); }
     bool isReference() const { return getBasicType() == EbtReference; }
     bool isSpirvType() const { return getBasicType() == EbtSpirvType; }
     int getCoopMatKHRuse() const { return static_cast<int>(coopmatKHRuse); }
@@ -1922,6 +1990,22 @@ public:
     virtual bool containsArray() const
     {
         return contains([](const TType* t) { return t->isArray(); } );
+    }
+
+    // Recursively check the structure for any arrays, needed for some error checks
+    virtual bool containsHeapArray() const
+    {
+        const auto containsResourceArray = [](const TType* t) {
+            return (t->isArray() &&
+                    (t->isImage() || t->isTexture() || t->getBasicType() == EbtSampler ||
+                     t->getBasicType() == EbtAccStruct ||
+                     t->getQualifier().storage == EvqUniform ||
+                     t->getQualifier().storage == EvqResourceHeap ||
+                     t->getQualifier().storage == EvqSamplerHeap ||
+                     t->getQualifier().storage == EvqBuffer));
+        };
+
+        return contains(containsResourceArray);
     }
 
     // Check the structure for any structures, needed for some error checks
@@ -1954,12 +2038,25 @@ public:
 
     virtual bool containsNonOpaque() const
     {
+        if (isTensorARM()) {
+            // Tensors have a numerical basicType even though it is Opaque
+            return false;
+        }
+
         const auto nonOpaque = [](const TType* t) {
             switch (t->basicType) {
             case EbtVoid:
             case EbtFloat:
             case EbtDouble:
             case EbtFloat16:
+            case EbtBFloat16:
+            case EbtFloatE5M2:
+            case EbtFloatE4M3:
+            case EbtFloatE2M1:
+            case EbtFloatE3M2:
+            case EbtFloatE2M3:
+            case EbtFloatUE8M0:
+            case EbtFloatMXINT8:
             case EbtInt8:
             case EbtUint8:
             case EbtInt16:
@@ -1992,6 +2089,28 @@ public:
     {
         return containsBasicType(EbtFloat16);
     }
+    bool containsBFloat16() const
+    {
+        return containsBasicType(EbtBFloat16);
+    }
+    bool contains8BitFloat() const
+    {
+        return containsBasicType(EbtFloatE5M2) || containsBasicType(EbtFloatE4M3);
+    }
+    bool containsOcpMicroscalingFloat() const
+    {
+        return containsBasicType(EbtFloatE2M1) ||
+               containsBasicType(EbtFloatE3M2) ||
+               containsBasicType(EbtFloatE2M3) ||
+               containsBasicType(EbtFloatUE8M0) ||
+               containsBasicType(EbtFloatMXINT8);
+    }
+    bool containsOcpMicroscalingNonByteFloat() const
+    {
+        return containsBasicType(EbtFloatE2M1) ||
+               containsBasicType(EbtFloatE3M2) ||
+               containsBasicType(EbtFloatE2M3);
+    }
     bool contains64BitInt() const
     {
         return containsBasicType(EbtInt64) || containsBasicType(EbtUint64);
@@ -2011,6 +2130,10 @@ public:
     bool containsCoopVec() const
     {
         return contains([](const TType* t) { return t->coopvecNV; } );
+    }
+    bool containsLongVector() const
+    {
+        return contains([](const TType* t) { return t->longVector; } );
     }
     bool containsReference() const
     {
@@ -2113,6 +2236,14 @@ public:
         case EbtVoid:              return "void";
         case EbtDouble:            return "double";
         case EbtFloat16:           return "float16_t";
+        case EbtBFloat16:          return "bfloat16_t";
+        case EbtFloatE5M2:         return "floate5m2_t";
+        case EbtFloatE4M3:         return "floate4m3_t";
+        case EbtFloatE2M1:         return "floate2m1_t";
+        case EbtFloatE3M2:         return "floate3m2_t";
+        case EbtFloatE2M3:         return "floate2m3_t";
+        case EbtFloatUE8M0:        return "floatue8m0_t";
+        case EbtFloatMXINT8:       return "floatmxint8_t";
         case EbtInt8:              return "int8_t";
         case EbtUint8:             return "uint8_t";
         case EbtInt16:             return "int16_t";
@@ -2132,390 +2263,19 @@ public:
         case EbtTensorLayoutNV:    return "tensorLayoutNV";
         case EbtTensorViewNV:      return "tensorViewNV";
         case EbtCoopvecNV:         return "coopvecNV";
+        case EbtTensorARM:         return "tensorARM";
+        case EbtLongVector:        return "vector";
         default:                   return "unknown type";
         }
     }
 
     TString getCompleteString(bool syntactic = false, bool getQualifiers = true, bool getPrecision = true,
-                              bool getType = true, TString name = "", TString structName = "") const
-    {
-        TString typeString;
-
-        const auto appendStr  = [&](const char* s)  { typeString.append(s); };
-        const auto appendUint = [&](unsigned int u) { typeString.append(std::to_string(u).c_str()); };
-        const auto appendInt  = [&](int i)          { typeString.append(std::to_string(i).c_str()); };
-
-        if (getQualifiers) {
-          if (qualifier.hasSpirvDecorate())
-            appendStr(qualifier.getSpirvDecorateQualifierString().c_str());
-
-          if (qualifier.hasLayout()) {
-            // To reduce noise, skip this if the only layout is an xfb_buffer
-            // with no triggering xfb_offset.
-            TQualifier noXfbBuffer = qualifier;
-            noXfbBuffer.layoutXfbBuffer = TQualifier::layoutXfbBufferEnd;
-            if (noXfbBuffer.hasLayout()) {
-              appendStr("layout(");
-              if (qualifier.hasAnyLocation()) {
-                appendStr(" location=");
-                appendUint(qualifier.layoutLocation);
-                if (qualifier.hasComponent()) {
-                  appendStr(" component=");
-                  appendUint(qualifier.layoutComponent);
-                }
-                if (qualifier.hasIndex()) {
-                  appendStr(" index=");
-                  appendUint(qualifier.layoutIndex);
-                }
-              }
-              if (qualifier.hasSet()) {
-                appendStr(" set=");
-                appendUint(qualifier.layoutSet);
-              }
-              if (qualifier.hasBinding()) {
-                appendStr(" binding=");
-                appendUint(qualifier.layoutBinding);
-              }
-              if (qualifier.hasStream()) {
-                appendStr(" stream=");
-                appendUint(qualifier.layoutStream);
-              }
-              if (qualifier.hasMatrix()) {
-                appendStr(" ");
-                appendStr(TQualifier::getLayoutMatrixString(qualifier.layoutMatrix));
-              }
-              if (qualifier.hasPacking()) {
-                appendStr(" ");
-                appendStr(TQualifier::getLayoutPackingString(qualifier.layoutPacking));
-              }
-              if (qualifier.hasOffset()) {
-                appendStr(" offset=");
-                appendInt(qualifier.layoutOffset);
-              }
-              if (qualifier.hasAlign()) {
-                appendStr(" align=");
-                appendInt(qualifier.layoutAlign);
-              }
-              if (qualifier.hasFormat()) {
-                appendStr(" ");
-                appendStr(TQualifier::getLayoutFormatString(qualifier.layoutFormat));
-              }
-              if (qualifier.hasXfbBuffer() && qualifier.hasXfbOffset()) {
-                appendStr(" xfb_buffer=");
-                appendUint(qualifier.layoutXfbBuffer);
-              }
-              if (qualifier.hasXfbOffset()) {
-                appendStr(" xfb_offset=");
-                appendUint(qualifier.layoutXfbOffset);
-              }
-              if (qualifier.hasXfbStride()) {
-                appendStr(" xfb_stride=");
-                appendUint(qualifier.layoutXfbStride);
-              }
-              if (qualifier.hasAttachment()) {
-                appendStr(" input_attachment_index=");
-                appendUint(qualifier.layoutAttachment);
-              }
-              if (qualifier.hasSpecConstantId()) {
-                appendStr(" constant_id=");
-                appendUint(qualifier.layoutSpecConstantId);
-              }
-              if (qualifier.layoutPushConstant)
-                appendStr(" push_constant");
-              if (qualifier.layoutBufferReference)
-                appendStr(" buffer_reference");
-              if (qualifier.hasBufferReferenceAlign()) {
-                appendStr(" buffer_reference_align=");
-                appendUint(1u << qualifier.layoutBufferReferenceAlign);
-              }
-
-              if (qualifier.layoutPassthrough)
-                appendStr(" passthrough");
-              if (qualifier.layoutViewportRelative)
-                appendStr(" layoutViewportRelative");
-              if (qualifier.layoutSecondaryViewportRelativeOffset != -2048) {
-                appendStr(" layoutSecondaryViewportRelativeOffset=");
-                appendInt(qualifier.layoutSecondaryViewportRelativeOffset);
-              }
-              
-              if (qualifier.layoutShaderRecord)
-                appendStr(" shaderRecordNV");
-              if (qualifier.layoutFullQuads)
-                appendStr(" full_quads");
-              if (qualifier.layoutQuadDeriv)
-                appendStr(" quad_derivatives");
-              if (qualifier.layoutHitObjectShaderRecordNV)
-                appendStr(" hitobjectshaderrecordnv");
-
-              if (qualifier.layoutBindlessSampler)
-                  appendStr(" layoutBindlessSampler");
-              if (qualifier.layoutBindlessImage)
-                  appendStr(" layoutBindlessImage");
-
-              appendStr(")");
-            }
-          }
-
-          if (qualifier.invariant)
-            appendStr(" invariant");
-          if (qualifier.noContraction)
-            appendStr(" noContraction");
-          if (qualifier.centroid)
-            appendStr(" centroid");
-          if (qualifier.smooth)
-            appendStr(" smooth");
-          if (qualifier.flat)
-            appendStr(" flat");
-          if (qualifier.nopersp)
-            appendStr(" noperspective");
-          if (qualifier.explicitInterp)
-            appendStr(" __explicitInterpAMD");
-          if (qualifier.pervertexNV)
-            appendStr(" pervertexNV");
-          if (qualifier.pervertexEXT)
-              appendStr(" pervertexEXT");
-          if (qualifier.perPrimitiveNV)
-            appendStr(" perprimitiveNV");
-          if (qualifier.perViewNV)
-            appendStr(" perviewNV");
-          if (qualifier.perTaskNV)
-            appendStr(" taskNV");
-          if (qualifier.patch)
-            appendStr(" patch");
-          if (qualifier.sample)
-            appendStr(" sample");
-          if (qualifier.coherent)
-            appendStr(" coherent");
-          if (qualifier.devicecoherent)
-            appendStr(" devicecoherent");
-          if (qualifier.queuefamilycoherent)
-            appendStr(" queuefamilycoherent");
-          if (qualifier.workgroupcoherent)
-            appendStr(" workgroupcoherent");
-          if (qualifier.subgroupcoherent)
-            appendStr(" subgroupcoherent");
-          if (qualifier.shadercallcoherent)
-            appendStr(" shadercallcoherent");
-          if (qualifier.nonprivate)
-            appendStr(" nonprivate");
-          if (qualifier.volatil)
-            appendStr(" volatile");
-          if (qualifier.nontemporal)
-            appendStr(" nontemporal");
-          if (qualifier.restrict)
-            appendStr(" restrict");
-          if (qualifier.readonly)
-            appendStr(" readonly");
-          if (qualifier.writeonly)
-            appendStr(" writeonly");
-          if (qualifier.specConstant)
-            appendStr(" specialization-constant");
-          if (qualifier.nonUniform)
-            appendStr(" nonuniform");
-          if (qualifier.isNullInit())
-            appendStr(" null-init");
-          if (qualifier.isSpirvByReference())
-            appendStr(" spirv_by_reference");
-          if (qualifier.isSpirvLiteral())
-            appendStr(" spirv_literal");
-          appendStr(" ");
-          appendStr(getStorageQualifierString());
-        }
-        if (getType) {
-          if (syntactic) {
-            if (getPrecision && qualifier.precision != EpqNone) {
-              appendStr(" ");
-              appendStr(getPrecisionQualifierString());
-            }
-            if (isVector() || isMatrix()) {
-              appendStr(" ");
-              switch (basicType) {
-              case EbtDouble:
-                appendStr("d");
-                break;
-              case EbtInt:
-                appendStr("i");
-                break;
-              case EbtUint:
-                appendStr("u");
-                break;
-              case EbtBool:
-                appendStr("b");
-                break;
-              case EbtFloat:
-              default:
-                break;
-              }
-              if (isVector()) {
-                appendStr("vec");
-                appendInt(vectorSize);
-              } else {
-                appendStr("mat");
-                appendInt(matrixCols);
-                appendStr("x");
-                appendInt(matrixRows);
-              }
-            } else if (isStruct() && structure) {
-                appendStr(" ");
-                appendStr(structName.c_str());
-                appendStr("{");
-                bool hasHiddenMember = true;
-                for (size_t i = 0; i < structure->size(); ++i) {
-                  if (!(*structure)[i].type->hiddenMember()) {
-                    if (!hasHiddenMember)
-                      appendStr(", ");
-                    typeString.append((*structure)[i].type->getCompleteString(syntactic, getQualifiers, getPrecision, getType, (*structure)[i].type->getFieldName()));
-                    hasHiddenMember = false;
-                  }
-                }
-                appendStr("}");
-            } else {
-                appendStr(" ");
-                switch (basicType) {
-                case EbtDouble:
-                  appendStr("double");
-                  break;
-                case EbtInt:
-                  appendStr("int");
-                  break;
-                case EbtUint:
-                  appendStr("uint");
-                  break;
-                case EbtBool:
-                  appendStr("bool");
-                  break;
-                case EbtFloat:
-                  appendStr("float");
-                  break;
-                default:
-                  appendStr("unexpected");
-                  break;
-                }
-            }
-            if (name.length() > 0) {
-              appendStr(" ");
-              appendStr(name.c_str());
-            }
-            if (isArray()) {
-              for (int i = 0; i < (int)arraySizes->getNumDims(); ++i) {
-                int size = arraySizes->getDimSize(i);
-                if (size == UnsizedArraySize && i == 0 && arraySizes->isVariablyIndexed())
-                  appendStr("[]");
-                else {
-                  if (size == UnsizedArraySize) {
-                    appendStr("[");
-                    if (i == 0)
-                      appendInt(arraySizes->getImplicitSize());
-                    appendStr("]");
-                  }
-                  else {
-                    appendStr("[");
-                    appendInt(arraySizes->getDimSize(i));
-                    appendStr("]");
-                  }
-                }
-              }
-            }
-          }
-          else {
-            if (isArray()) {
-              for (int i = 0; i < (int)arraySizes->getNumDims(); ++i) {
-                int size = arraySizes->getDimSize(i);
-                if (size == UnsizedArraySize && i == 0 && arraySizes->isVariablyIndexed())
-                  appendStr(" runtime-sized array of");
-                else {
-                  if (size == UnsizedArraySize) {
-                    appendStr(" unsized");
-                    if (i == 0) {
-                      appendStr(" ");
-                      appendInt(arraySizes->getImplicitSize());
-                    }
-                  }
-                  else {
-                    appendStr(" ");
-                    appendInt(arraySizes->getDimSize(i));
-                  }
-                  appendStr("-element array of");
-                }
-              }
-            }
-            if (isParameterized()) {
-              if (isCoopMatKHR()) {
-                appendStr(" ");
-                appendStr("coopmat");
-              }
-              if (isTensorLayoutNV()) {
-                appendStr(" ");
-                appendStr("tensorLayoutNV");
-              }
-              if (isTensorViewNV()) {
-                appendStr(" ");
-                appendStr("tensorViewNV");
-              }
-              if (isCoopVecNV()) {
-                appendStr(" ");
-                appendStr("coopvecNV");
-              }
-
-              appendStr("<");
-              for (int i = 0; i < (int)typeParameters->arraySizes->getNumDims(); ++i) {
-                appendInt(typeParameters->arraySizes->getDimSize(i));
-                if (i != (int)typeParameters->arraySizes->getNumDims() - 1)
-                  appendStr(", ");
-              }
-              appendStr(">");
-            }
-            if (getPrecision && qualifier.precision != EpqNone) {
-              appendStr(" ");
-              appendStr(getPrecisionQualifierString());
-            }
-            if (isMatrix()) {
-              appendStr(" ");
-              appendInt(matrixCols);
-              appendStr("X");
-              appendInt(matrixRows);
-              appendStr(" matrix of");
-            }
-            else if (isVector()) {
-              appendStr(" ");
-              appendInt(vectorSize);
-              appendStr("-component vector of");
-            }
-
-            appendStr(" ");
-            typeString.append(getBasicTypeString());
-
-            if (qualifier.builtIn != EbvNone) {
-              appendStr(" ");
-              appendStr(getBuiltInVariableString());
-            }
-
-            // Add struct/block members
-            if (isStruct() && structure) {
-              appendStr("{");
-              bool hasHiddenMember = true;
-              for (size_t i = 0; i < structure->size(); ++i) {
-                if (!(*structure)[i].type->hiddenMember()) {
-                  if (!hasHiddenMember)
-                    appendStr(", ");
-                  typeString.append((*structure)[i].type->getCompleteString());
-                  typeString.append(" ");
-                  typeString.append((*structure)[i].type->getFieldName());
-                  hasHiddenMember = false;
-                }
-              }
-              appendStr("}");
-            }
-          }
-        }
-
-        return typeString;
-    }
+                              bool getType = true, TString name = "", TString structName = "") const;
 
     TString getBasicTypeString() const
     {
         if (basicType == EbtSampler)
-            return sampler.getString();
+            return TString{sampler.getString()};
         else
             return getBasicString();
     }
@@ -2537,8 +2297,14 @@ public:
     {
         uint32_t components = 0;
 
-        if (isCoopVecNV()) {
-            components = typeParameters->arraySizes->getDimSize(0);
+        if (isCoopVecOrLongVector()) {
+            auto* arraySizes = typeParameters->arraySizes;
+            if (!arraySizes || arraySizes->getNumDims() < 1) {
+                // This is a malformed vector type. A later step will
+                // catch the error and emit a diagnostic.
+                return 0;
+            }
+            components = arraySizes->getDimSize(0);
         } else if (getBasicType() == EbtStruct || getBasicType() == EbtBlock) {
             for (TTypeList::const_iterator tl = getStruct()->begin(); tl != getStruct()->end(); tl++)
                 components += ((*tl).type)->computeNumComponents();
@@ -2552,6 +2318,10 @@ public:
         }
 
         return static_cast<int>(components);
+    }
+
+    bool hasSpecConstantVectorComponents() const {
+        return getTypeParameters() && getTypeParameters()->arraySizes->getDimNode(0) != nullptr;
     }
 
     // append this type's mangled name to the passed in 'name'
@@ -2584,90 +2354,7 @@ public:
     // If matching members for either block are exhausted, return -1 for exhausted
     // block and the index of the unmatched member. Otherwise return {-1,-1}.
     //
-    bool sameStructType(const TType& right, int* lpidx = nullptr, int* rpidx = nullptr) const
-    {
-        // Initialize error to general type mismatch.
-        if (lpidx != nullptr) {
-            *lpidx = -1;
-            *rpidx = -1;
-        }
-
-        // Most commonly, they are both nullptr, or the same pointer to the same actual structure
-        // TODO: Why return true when neither types are structures?
-        if ((!isStruct() && !right.isStruct()) ||
-            (isStruct() && right.isStruct() && structure == right.structure))
-            return true;
-
-        if (!isStruct() || !right.isStruct())
-            return false;
-
-        // Structure names have to match
-        if (*typeName != *right.typeName)
-            return false;
-
-        // There are inconsistencies with how gl_PerVertex is setup. For now ignore those as errors if they
-        // are known inconsistencies.
-        bool isGLPerVertex = *typeName == "gl_PerVertex";
-
-        // Both being nullptr was caught above, now they both have to be structures of the same number of elements
-        if (lpidx == nullptr &&
-            (structure->size() != right.structure->size() && !isGLPerVertex)) {
-            return false;
-        }
-
-        // Compare the names and types of all the members, which have to match
-        for (size_t li = 0, ri = 0; li < structure->size() || ri < right.structure->size(); ++li, ++ri) {
-            if (lpidx != nullptr) {
-                *lpidx = static_cast<int>(li);
-                *rpidx = static_cast<int>(ri);
-            }
-            if (li < structure->size() && ri < right.structure->size()) {
-                if ((*structure)[li].type->getFieldName() == (*right.structure)[ri].type->getFieldName()) {
-                    if (*(*structure)[li].type != *(*right.structure)[ri].type)
-                        return false;
-                } else {
-                    // Skip hidden members
-                    if ((*structure)[li].type->hiddenMember()) {
-                        ri--;
-                        continue;
-                    } else if ((*right.structure)[ri].type->hiddenMember()) {
-                        li--;
-                        continue;
-                    }
-                    // If one of the members is something that's inconsistently declared, skip over it
-                    // for now.
-                    if (isGLPerVertex) {
-                        if (isInconsistentGLPerVertexMember((*structure)[li].type->getFieldName())) {
-                            ri--;
-                            continue;
-                        } else if (isInconsistentGLPerVertexMember((*right.structure)[ri].type->getFieldName())) {
-                            li--;
-                            continue;
-                        }
-                    } else {
-                        return false;
-                    }
-                }
-            // If we get here, then there should only be inconsistently declared members left
-            } else if (li < structure->size()) {
-                if (!(*structure)[li].type->hiddenMember() && !isInconsistentGLPerVertexMember((*structure)[li].type->getFieldName())) {
-                    if (lpidx != nullptr) {
-                        *rpidx = -1;
-                    }
-                    return false;
-                }
-            } else {
-                if (!(*right.structure)[ri].type->hiddenMember() && !isInconsistentGLPerVertexMember((*right.structure)[ri].type->getFieldName())) {
-                    if (lpidx != nullptr) {
-                        *lpidx = -1;
-                    }
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
+    bool sameStructType(const TType& right, int* lpidx = nullptr, int* rpidx = nullptr) const;
 
      bool sameReferenceType(const TType& right) const
     {
@@ -2744,6 +2431,8 @@ public:
               isCoopMatNV() == right.isCoopMatNV() &&
               isCoopMatKHR() == right.isCoopMatKHR() &&
               isCoopVecNV() == right.isCoopVecNV() &&
+              isLongVector() == right.isLongVector() &&
+               isTensorARM() == right.isTensorARM() &&
                sameStructType(right, lpidx, rpidx) &&
                sameReferenceType(right);
     }
@@ -2791,8 +2480,8 @@ public:
             else
                 rv = false;
         } else if (isCoopMatKHR() && right.isCoopMatKHR()) {
-            if (getBasicType() == EbtFloat || getBasicType() == EbtFloat16)
-                rv = right.getBasicType() == EbtFloat || right.getBasicType() == EbtFloat16 || right.getBasicType() == EbtCoopmat;
+            if (isFloatingDomain())
+                rv = right.isFloatingDomain() || right.getBasicType() == EbtCoopmat;
             else if (getBasicType() == EbtUint || getBasicType() == EbtUint8 || getBasicType() == EbtUint16)
                 rv = right.getBasicType() == EbtUint || right.getBasicType() == EbtUint8 || right.getBasicType() == EbtUint16 || right.getBasicType() == EbtCoopmat;
             else if (getBasicType() == EbtInt || getBasicType() == EbtInt8 || getBasicType() == EbtInt16)
@@ -2811,7 +2500,16 @@ public:
         if (isTensorViewNV()) {
             return right.isTensorViewNV() && right.typeParameters == nullptr && typeParameters != nullptr;
         }
+        if (isTensorARM()) {
+            return right.isTensorARM() && right.typeParameters == nullptr && typeParameters != nullptr;
+        }
+
         return false;
+    }
+
+    bool sameTensorBaseTypeARM(const TType &right) const {
+        return (typeParameters == nullptr || right.typeParameters == nullptr ||
+                (tensorRankARM == right.tensorRankARM && getBasicType() == right.getBasicType()));
     }
 
     bool sameCoopVecBaseType(const TType &right) const {
@@ -2824,6 +2522,26 @@ public:
                 rv = right.getBasicType() == EbtUint || right.getBasicType() == EbtUint8 || right.getBasicType() == EbtUint16 || right.getBasicType() == EbtCoopvecNV;
             else if (getBasicType() == EbtInt || getBasicType() == EbtInt8 || getBasicType() == EbtInt16)
                 rv = right.getBasicType() == EbtInt || right.getBasicType() == EbtInt8 || right.getBasicType() == EbtInt16 || right.getBasicType() == EbtCoopvecNV;
+            else
+                rv = false;
+        }
+        return rv;
+    }
+
+    bool sameLongVectorBaseType(const TType &right) const {
+        bool rv = false;
+
+        if (isLongVector() && right.isLongVector()) {
+            if (isFloatingDomain())
+                rv = right.isFloatingDomain() || right.getBasicType() == EbtLongVector;
+            else if (isTypeUnsignedInt(getBasicType()))
+                rv = isTypeUnsignedInt(right.getBasicType()) || right.getBasicType() == EbtLongVector;
+            else if (isTypeSignedInt(getBasicType()))
+                rv = isTypeSignedInt(right.getBasicType()) || right.getBasicType() == EbtLongVector;
+            else if (getBasicType() == EbtBool)
+                rv = right.getBasicType() == EbtBool || right.getBasicType() == EbtLongVector;
+            else if (getBasicType() == EbtLongVector)
+                rv = right.isLongVector();
             else
                 rv = false;
         }
@@ -2860,6 +2578,31 @@ public:
         return true;
     }
 
+    bool sameLongVectorShape(const TType &right) const
+    {
+        if (!isLongVector() || !right.isLongVector() || !typeParameters || !right.typeParameters)
+            return false;
+
+        return typeParameters->arraySizes->getDimSize(0) == right.typeParameters->arraySizes->getDimSize(0);
+    }
+
+    static bool vectorAndLongVectorMatch(const TType &left, const TType &right)
+    {
+        if (left.isVector() && right.isLongVector() &&
+            right.getTypeParameters() &&
+            !right.hasSpecConstantVectorComponents() &&
+            left.getVectorSize() == right.getTypeParameters()->arraySizes->getDimSize(0)) {
+            return true;
+        }
+        if (right.isVector() && left.isLongVector() &&
+            left.getTypeParameters() &&
+            !left.hasSpecConstantVectorComponents() &&
+            right.getVectorSize() == left.getTypeParameters()->arraySizes->getDimSize(0)) {
+            return true;
+        }
+        return false;
+    }
+
     // See if two types match in all ways (just the actual type, not qualification)
     bool operator==(const TType& right) const
     {
@@ -2890,58 +2633,7 @@ protected:
     // Recursively copy a type graph, while preserving the graph-like
     // quality. That is, don't make more than one copy of a structure that
     // gets reused multiple times in the type graph.
-    void deepCopy(const TType& copyOf, TMap<TTypeList*,TTypeList*>& copiedMap)
-    {
-        shallowCopy(copyOf);
-
-        // GL_EXT_spirv_intrinsics
-        if (copyOf.qualifier.spirvDecorate) {
-            qualifier.spirvDecorate = new TSpirvDecorate;
-            *qualifier.spirvDecorate = *copyOf.qualifier.spirvDecorate;
-        }
-
-        if (copyOf.spirvType) {
-            spirvType = new TSpirvType;
-            *spirvType = *copyOf.spirvType;
-        }
-
-        if (copyOf.arraySizes) {
-            arraySizes = new TArraySizes;
-            *arraySizes = *copyOf.arraySizes;
-        }
-
-        if (copyOf.typeParameters) {
-            typeParameters = new TTypeParameters;
-            typeParameters->arraySizes = new TArraySizes;
-            *typeParameters->arraySizes = *copyOf.typeParameters->arraySizes;
-            if (copyOf.typeParameters->spirvType) {
-                *typeParameters->spirvType = *copyOf.typeParameters->spirvType;
-            }
-            typeParameters->basicType = copyOf.basicType;
-        }
-
-        if (copyOf.isStruct() && copyOf.structure) {
-            auto prevCopy = copiedMap.find(copyOf.structure);
-            if (prevCopy != copiedMap.end())
-                structure = prevCopy->second;
-            else {
-                structure = new TTypeList;
-                copiedMap[copyOf.structure] = structure;
-                for (unsigned int i = 0; i < copyOf.structure->size(); ++i) {
-                    TTypeLoc typeLoc;
-                    typeLoc.loc = (*copyOf.structure)[i].loc;
-                    typeLoc.type = new TType();
-                    typeLoc.type->deepCopy(*(*copyOf.structure)[i].type, copiedMap);
-                    structure->push_back(typeLoc);
-                }
-            }
-        }
-
-        if (copyOf.fieldName)
-            fieldName = NewPoolTString(copyOf.fieldName->c_str());
-        if (copyOf.typeName)
-            typeName = NewPoolTString(copyOf.typeName->c_str());
-    }
+    void deepCopy(const TType& copyOf, TMap<TTypeList*,TTypeList*>& copiedMap);
 
 
     void buildMangledName(TString&) const;
@@ -2960,6 +2652,9 @@ protected:
     uint32_t coopmatKHRuse    : 3;  // Accepts one of three values: 0, 1, 2 (gl_MatrixUseA, gl_MatrixUseB, gl_MatrixUseAccumulator)
     bool coopmatKHRUseValid   : 1;  // True if coopmatKHRuse has been set
     bool coopvecNV       : 1;
+    bool longVector      : 1;
+    bool tileAttachmentQCOM : 1;
+    uint32_t tensorRankARM       : 4;  // 0 means not a tensor; non-zero indicates the tensor rank.
     TQualifier qualifier;
 
     TArraySizes* arraySizes;    // nullptr unless an array; can be shared across types

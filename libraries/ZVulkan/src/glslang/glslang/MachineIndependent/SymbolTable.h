@@ -69,6 +69,9 @@
 #include "../Include/intermediate.h"
 #include "../Include/InfoSink.h"
 
+#include <functional>
+#include <unordered_map>
+
 namespace glslang {
 
 //
@@ -102,6 +105,7 @@ public:
     virtual const TFunction* getAsFunction() const { return nullptr; }
     virtual TVariable* getAsVariable() { return nullptr; }
     virtual const TVariable* getAsVariable() const { return nullptr; }
+    virtual TAnonMember* getAsAnonMember() { return nullptr; }
     virtual const TAnonMember* getAsAnonMember() const { return nullptr; }
     virtual const TType& getType() const = 0;
     virtual TType& getWritableType() = 0;
@@ -192,11 +196,17 @@ public:
             (*memberExtensions)[member].push_back(exts[e]);
     }
     virtual bool hasMemberExtensions() const { return memberExtensions != nullptr; }
-    virtual int getNumMemberExtensions(int member) const 
+    virtual int getNumMemberExtensions(int member) const
     {
         return memberExtensions == nullptr ? 0 : (int)(*memberExtensions)[member].size();
     }
     virtual const char** getMemberExtensions(int member) const { return (*memberExtensions)[member].data(); }
+    // Keep the per-member lists aligned with the members when one is erased.
+    virtual void eraseMemberExtensions(int member)
+    {
+        if (memberExtensions != nullptr)
+            memberExtensions->erase(memberExtensions->begin() + member);
+    }
 
     virtual void dump(TInfoSink& infoSink, bool complete = false) const;
 
@@ -232,6 +242,13 @@ struct TParameter {
             name = nullptr;
         type = param.type->clone();
         defaultValue = param.defaultValue;
+        if (defaultValue) {
+            // The defaultValue of a builtin is created in a TPoolAllocator that no longer exists
+            // when parsing the user program, so make a deep copy.
+            if (const auto *constUnion = defaultValue->getAsConstantUnion()) {
+                defaultValue = new TIntermConstantUnion(*constUnion->getConstArray().clone(), constUnion->getType());
+            }
+        }
         return *this;
     }
     TBuiltInVariable getDeclaredBuiltIn() const { return type->getQualifier().declaredBuiltIn; }
@@ -245,13 +262,14 @@ public:
     explicit TFunction(TOperator o) :
         TSymbol(nullptr),
         op(o),
-        defined(false), prototyped(false), implicitThis(false), illegalImplicitThis(false), defaultParamCount(0) { }
+        defined(false), prototyped(false), implicitThis(false), illegalImplicitThis(false), variadic(false), defaultParamCount(0),
+        functionControl(EfcNone) { }
     TFunction(const TString *name, const TType& retType, TOperator tOp = EOpNull) :
         TSymbol(name),
         mangledName(*name + '('),
         op(tOp),
-        defined(false), prototyped(false), implicitThis(false), illegalImplicitThis(false), defaultParamCount(0),
-        linkType(ELinkNone)
+        defined(false), prototyped(false), implicitThis(false), illegalImplicitThis(false), variadic(false), defaultParamCount(0),
+        functionControl(EfcNone), linkType(ELinkNone)
     {
         returnType.shallowCopy(retType);
         declaredBuiltIn = retType.getQualifier().builtIn;
@@ -268,6 +286,7 @@ public:
     virtual void addParameter(TParameter& p)
     {
         assert(writable);
+        assert(!variadic && "cannot add more parameters if function is marked variadic");
         parameters.push_back(p);
         p.type->appendMangledName(mangledName);
 
@@ -310,6 +329,13 @@ public:
     virtual bool hasImplicitThis() const { return implicitThis; }
     virtual void setIllegalImplicitThis() { assert(writable); illegalImplicitThis = true; }
     virtual bool hasIllegalImplicitThis() const { return illegalImplicitThis; }
+    virtual void setVariadic() {
+        assert(writable);
+        assert(!variadic && "function was already marked variadic");
+        variadic = true;
+        mangledName += 'z';
+    }
+    virtual bool isVariadic() const { return variadic; }
 
     // Return total number of parameters
     virtual int getParamCount() const { return static_cast<int>(parameters.size()); }
@@ -333,6 +359,13 @@ public:
 
     void setExport() { linkType = ELinkExport; }
     TLinkType getLinkType() const { return linkType; }
+    void addFunctionControl(unsigned int fc) { functionControl |= fc; }
+    void setFunctionControl(unsigned int fc) { functionControl = fc; }
+    unsigned int getFunctionControl() const { return functionControl; }
+    bool hasIncompatibleFunctionControl() const
+    {
+        return (functionControl & EfcInline) != 0 && (functionControl & EfcDontInline) != 0;
+    }
 
 protected:
     explicit TFunction(const TFunction&);
@@ -352,9 +385,11 @@ protected:
                                // even if it finds member variables in the symbol table.
                                // This is important for a static member function that has member variables in scope,
                                // but is not allowed to use them, or see hidden symbols instead.
+    bool variadic;
     int  defaultParamCount;
 
     TSpirvInstruction spirvInst; // SPIR-V instruction qualifiers
+    unsigned int functionControl;
     TLinkType linkType;
 };
 
@@ -370,7 +405,9 @@ public:
     virtual TAnonMember* clone() const override;
     virtual ~TAnonMember() { }
 
+    virtual TAnonMember* getAsAnonMember() override { return this; }
     virtual const TAnonMember* getAsAnonMember() const override { return this; }
+    virtual TVariable& getAnonContainer() { return anonContainer; }
     virtual const TVariable& getAnonContainer() const { return anonContainer; }
     virtual unsigned int getMemberNumber() const { return memberNumber; }
 
@@ -487,6 +524,11 @@ public:
         retargetedSymbols.push_back({from, to});
     }
 
+    void collectRetargetedSymbols(std::unordered_multimap<std::string, std::string> &out) const {
+        for (const auto &[fromName, toName] : retargetedSymbols)
+            out.insert({std::string{toName}, std::string{fromName}});
+    }
+
     TSymbol* find(const TString& name) const
     {
         tLevel::const_iterator it = level.find(name);
@@ -580,6 +622,7 @@ public:
 
     void relateToOperator(const char* name, TOperator op);
     void setFunctionExtensions(const char* name, int num, const char* const extensions[]);
+    void setFunctionExtensionsCallback(const char* name, std::function<std::vector<const char *>(const char *)> const &func);
     void setSingleFunctionExtensions(const char* name, int num, const char* const extensions[]);
     void dump(TInfoSink& infoSink, bool complete = false) const;
     TSymbolTableLevel* clone() const;
@@ -643,9 +686,10 @@ public:
     //
 protected:
     static const uint32_t LevelFlagBitOffset = 56;
-    static const int globalLevel = 3;
+    static constexpr int builtinLevel = 2;
+    static constexpr int globalLevel = 3;
     static bool isSharedLevel(int level)  { return level <= 1; }            // exclude all per-compile levels
-    static bool isBuiltInLevel(int level) { return level <= 2; }            // exclude user globals
+    static bool isBuiltInLevel(int level) { return level <= builtinLevel; } // exclude user globals
     static bool isGlobalLevel(int level)  { return level <= globalLevel; }  // include user globals
 public:
     bool isEmpty() { return table.size() == 0; }
@@ -728,7 +772,7 @@ public:
     void amendSymbolIdLevel(TSymbol& symbol)
     {
         // clamp level to avoid overflow
-        uint64_t level = (uint32_t)currentLevel() > MaxLevelInUniqueID ? MaxLevelInUniqueID : currentLevel();
+        uint64_t level = (uint32_t)currentLevel() > MaxLevelInUniqueID ? (uint64_t)MaxLevelInUniqueID : (uint64_t)currentLevel();
         uint64_t symbolId = symbol.getUniqueId();
         symbolId &= uniqueIdMask;
         symbolId |= (level << LevelFlagBitOffset);
@@ -810,6 +854,13 @@ public:
         table[level]->retargetSymbol(from, to);
     }
 
+    std::unordered_multimap<std::string, std::string> collectBuiltinAlias() {
+        std::unordered_multimap<std::string, std::string> allRetargets;
+        for (int level = 0; level <= std::min(currentLevel(), builtinLevel); ++level)
+            table[level]->collectRetargetedSymbols(allRetargets);
+
+        return allRetargets;
+    }
 
     // Find of a symbol that returns how many layers deep of nested
     // structures-with-member-functions ('this' scopes) deep the symbol was
@@ -870,49 +921,18 @@ public:
         } while (level >= 0);
     }
 
-    void relateToOperator(const char* name, TOperator op)
-    {
-        for (unsigned int level = 0; level < table.size(); ++level)
-            table[level]->relateToOperator(name, op);
-    }
+    void relateToOperator(const char* name, TOperator op);
 
-    void setFunctionExtensions(const char* name, int num, const char* const extensions[])
-    {
-        for (unsigned int level = 0; level < table.size(); ++level)
-            table[level]->setFunctionExtensions(name, num, extensions);
-    }
+    void setFunctionExtensions(const char* name, int num, const char* const extensions[]);
 
-    void setSingleFunctionExtensions(const char* name, int num, const char* const extensions[])
-    {
-        for (unsigned int level = 0; level < table.size(); ++level)
-            table[level]->setSingleFunctionExtensions(name, num, extensions);
-    }
+    void setFunctionExtensionsCallback(const char* name,
+                                       std::function<std::vector<const char*>(const char*)> const& func);
 
-    void setVariableExtensions(const char* name, int numExts, const char* const extensions[])
-    {
-        TSymbol* symbol = find(TString(name));
-        if (symbol == nullptr)
-            return;
+    void setSingleFunctionExtensions(const char* name, int num, const char* const extensions[]);
 
-        symbol->setExtensions(numExts, extensions);
-    }
+    void setVariableExtensions(const char* name, int numExts, const char* const extensions[]);
 
-    void setVariableExtensions(const char* blockName, const char* name, int numExts, const char* const extensions[])
-    {
-        TSymbol* symbol = find(TString(blockName));
-        if (symbol == nullptr)
-            return;
-        TVariable* variable = symbol->getAsVariable();
-        assert(variable != nullptr);
-
-        const TTypeList& structure = *variable->getAsVariable()->getType().getStruct();
-        for (int member = 0; member < (int)structure.size(); ++member) {
-            if (structure[member].type->getFieldName().compare(name) == 0) {
-                variable->setMemberExtensions(member, numExts, extensions);
-                return;
-            }
-        }
-    }
+    void setVariableExtensions(const char* blockName, const char* name, int numExts, const char* const extensions[]);
 
     long long getMaxSymbolId() { return uniqueId; }
     void dump(TInfoSink& infoSink, bool complete = false) const;
@@ -929,7 +949,7 @@ public:
     // Add current level in the high-bits of unique id
     void updateUniqueIdLevelFlag() {
         // clamp level to avoid overflow
-        uint64_t level = (uint32_t)currentLevel() > MaxLevelInUniqueID ? MaxLevelInUniqueID : currentLevel();
+        uint64_t level = (uint32_t)currentLevel() > MaxLevelInUniqueID ? (uint64_t)MaxLevelInUniqueID : (uint64_t)currentLevel();
         uniqueId &= uniqueIdMask;
         uniqueId |= (level << LevelFlagBitOffset);
     }

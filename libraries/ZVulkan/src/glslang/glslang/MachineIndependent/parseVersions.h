@@ -60,9 +60,9 @@ public:
         :
         forwardCompatible(forwardCompatible),
         profile(profile),
-        infoSink(infoSink), version(version), 
+        infoSink(infoSink), version(version),
         language(language),
-        spvVersion(spvVersion), 
+        spvVersion(spvVersion),
         intermediate(interm), messages(messages), numErrors(0), currentScanner(nullptr) { }
     virtual ~TParseVersions() { }
     void requireStage(const TSourceLoc&, EShLanguageMask, const char* featureDesc);
@@ -72,16 +72,16 @@ public:
     EProfile profile;            // the declared profile in the shader (core by default)
     bool isEsProfile() const { return profile == EEsProfile; }
     void requireProfile(const TSourceLoc& loc, int profileMask, const char* featureDesc);
-    void profileRequires(const TSourceLoc& loc, int profileMask, int minVersion, int numExtensions,
+    void profileRequires(const TSourceLoc& loc, int profileMask, int minVersion, size_t numExtensions,
         const char* const extensions[], const char* featureDesc);
     void profileRequires(const TSourceLoc& loc, int profileMask, int minVersion, const char* extension,
         const char* featureDesc);
     virtual void initializeExtensionBehavior();
     virtual void checkDeprecated(const TSourceLoc&, int queryProfiles, int depVersion, const char* featureDesc);
     virtual void requireNotRemoved(const TSourceLoc&, int queryProfiles, int removedVersion, const char* featureDesc);
-    virtual void requireExtensions(const TSourceLoc&, int numExtensions, const char* const extensions[],
+    virtual void requireExtensions(const TSourceLoc&, size_t numExtensions, const char* const extensions[],
         const char* featureDesc);
-    virtual void ppRequireExtensions(const TSourceLoc&, int numExtensions, const char* const extensions[],
+    virtual void ppRequireExtensions(const TSourceLoc&, size_t numExtensions, const char* const extensions[],
         const char* featureDesc);
     template<typename Container>
     constexpr void ppRequireExtensions(const TSourceLoc& loc, Container extensions, const char* featureDesc) {
@@ -90,10 +90,10 @@ public:
 
     virtual TExtensionBehavior getExtensionBehavior(const char*);
     virtual bool extensionTurnedOn(const char* const extension);
-    virtual bool extensionsTurnedOn(int numExtensions, const char* const extensions[]);
+    virtual bool extensionsTurnedOn(size_t numExtensions, const char* const extensions[]);
     virtual void updateExtensionBehavior(int line, const char* const extension, const char* behavior);
     virtual void updateExtensionBehavior(const char* const extension, TExtensionBehavior);
-    virtual bool checkExtensionsRequested(const TSourceLoc&, int numExtensions, const char* const extensions[],
+    virtual bool checkExtensionsRequested(const TSourceLoc&, size_t numExtensions, const char* const extensions[],
         const char* featureDesc);
     virtual void checkExtensionStage(const TSourceLoc&, const char* const extension);
     virtual void extensionRequires(const TSourceLoc&, const char* const extension, const char* behavior);
@@ -103,6 +103,14 @@ public:
     virtual void doubleCheck(const TSourceLoc&, const char* op);
     virtual void float16Check(const TSourceLoc&, const char* op, bool builtIn = false);
     virtual void float16ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void bfloat16ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floate5m2ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floate4m3ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floate2m1ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floate3m2ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floate2m3ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floatue8m0ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void floatmxint8ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
     virtual bool float16Arithmetic();
     virtual void requireFloat16Arithmetic(const TSourceLoc& loc, const char* op, const char* featureDesc);
     virtual void int16ScalarVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
@@ -121,10 +129,15 @@ public:
     virtual void fcoopmatCheckNV(const TSourceLoc&, const char* op, bool builtIn = false);
     virtual void intcoopmatCheckNV(const TSourceLoc&, const char *op, bool builtIn = false);
     virtual void coopmatCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void coopmatConverisonCheckQCOM(const TSourceLoc& loc, const char* op, bool builtIn = false);
     virtual void tensorLayoutViewCheck(const TSourceLoc&, const char* op, bool builtIn = false);
     virtual void coopvecCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void longVectorCheck(const TSourceLoc&, const char* op, bool builtIn = false);
+    virtual void intattachmentCheck(const TSourceLoc&, const char *op, bool builtIn = false);
+    virtual void tensorCheckARM(const TSourceLoc&, const char *op, bool builtIn = false);
     bool relaxedErrors()    const { return (messages & EShMsgRelaxedErrors) != 0; }
     bool suppressWarnings() const { return (messages & EShMsgSuppressWarnings) != 0; }
+    bool relaxSetBindingLimits() const { return (messages & EShMsgRelaxSetBindingLimits) != 0; }
     bool isForwardCompatible() const { return forwardCompatible; }
 
     virtual void spvRemoved(const TSourceLoc&, const char* op);
@@ -134,13 +147,13 @@ public:
     virtual void requireSpv(const TSourceLoc&, const char *op, unsigned int version);
 
     virtual void C_DECL error(const TSourceLoc&, const char* szReason, const char* szToken,
-        const char* szExtraInfoFormat, ...) = 0;
+        const char* szExtraInfoFormat, ...) GLSLANG_PRINTF_FORMAT(5, 6) = 0;
     virtual void C_DECL  warn(const TSourceLoc&, const char* szReason, const char* szToken,
-        const char* szExtraInfoFormat, ...) = 0;
+        const char* szExtraInfoFormat, ...) GLSLANG_PRINTF_FORMAT(5, 6) = 0;
     virtual void C_DECL ppError(const TSourceLoc&, const char* szReason, const char* szToken,
-        const char* szExtraInfoFormat, ...) = 0;
+        const char* szExtraInfoFormat, ...) GLSLANG_PRINTF_FORMAT(5, 6) = 0;
     virtual void C_DECL ppWarn(const TSourceLoc&, const char* szReason, const char* szToken,
-        const char* szExtraInfoFormat, ...) = 0;
+        const char* szExtraInfoFormat, ...) GLSLANG_PRINTF_FORMAT(5, 6) = 0;
 
     void addError() { ++numErrors; }
     int getNumErrors() const { return numErrors; }
