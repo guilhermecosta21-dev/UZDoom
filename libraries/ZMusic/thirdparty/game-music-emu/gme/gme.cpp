@@ -27,7 +27,7 @@ Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA */
 
 #include "blargg_source.h"
 
-gme_type_t const* gme_type_list()
+gme_type_t const* gme_type_list( void )
 {
 	static gme_type_t const gme_type_list_ [] = {
 #ifdef GME_TYPE_LIST
@@ -57,6 +57,9 @@ gme_type_t const* gme_type_list()
 	#ifdef USE_GME_SAP
 	            gme_sap_type,
 	#endif
+	#ifdef USE_GME_SP2
+	            gme_sp2_type,
+	#endif
 	#ifdef USE_GME_SPC
 	            gme_spc_type,
 	#endif
@@ -81,6 +84,7 @@ const char* gme_identify_header( void const* header )
 		case BLARGG_4CHAR('H','E','S','M'):  return "HES";
 		case BLARGG_4CHAR('K','S','C','C'):
 		case BLARGG_4CHAR('K','S','S','X'):  return "KSS";
+		case BLARGG_4CHAR('K','S','P','C'):  return "SP2";
 		case BLARGG_4CHAR('N','E','S','M'):  return "NSF";
 		case BLARGG_4CHAR('N','S','F','E'):  return "NSFE";
 		case BLARGG_4CHAR('S','A','P',0x0D): return "SAP";
@@ -326,7 +330,6 @@ gme_err_t gme_track_info( Music_Emu const* me, gme_info_t** out, int track )
 	COPY( loop_length );
 	COPY( fade_length );
 
-	info->i5  = -1;
 	info->i6  = -1;
 	info->i7  = -1;
 	info->i8  = -1;
@@ -337,6 +340,8 @@ gme_err_t gme_track_info( Music_Emu const* me, gme_info_t** out, int track )
 	info->i13 = -1;
 	info->i14 = -1;
 	info->i15 = -1;
+
+	COPY( isUtf8 );
 
 	info->s7  = "";
 	info->s8  = "";
@@ -395,8 +400,10 @@ void      gme_set_fade_msecs ( Music_Emu* me, int start_msec, int fade_msec ) { 
 int       gme_track_ended    ( Music_Emu const* me )                { return me->track_ended(); }
 int       gme_tell           ( Music_Emu const* me )                { return me->tell(); }
 int       gme_tell_samples   ( Music_Emu const* me )                { return me->tell_samples(); }
+int       gme_tell_scaled    ( Music_Emu const* me )                { return me->tell_scaled(); }
 gme_err_t gme_seek           ( Music_Emu* me, int msec )            { return me->seek( msec ); }
 gme_err_t gme_seek_samples   ( Music_Emu* me, int n )               { return me->seek_samples( n ); }
+gme_err_t gme_seek_scaled    ( Music_Emu* me, int msec )            { return me->seek_scaled( msec ); }
 int       gme_voice_count    ( Music_Emu const* me )                { return me->voice_count(); }
 void      gme_ignore_silence ( Music_Emu* me, int disable )         { me->ignore_silence( disable != 0 ); }
 void      gme_set_tempo      ( Music_Emu* me, double t )            { me->set_tempo( t ); }

@@ -6,7 +6,7 @@ project(libgme)
 include (CheckCXXCompilerFlag)
 
 # When version is changed, also change the one in gme/gme.h to match
-set(GME_VERSION 0.6.2 CACHE INTERNAL "libgme Version")
+set(GME_VERSION 0.6.6 CACHE INTERNAL "libgme Version")
 
 # Default emulators to build (all of them! ;)
 # [ZMusic] No options, enable all of them by default.
@@ -45,6 +45,10 @@ set(GME_VERSION 0.6.2 CACHE INTERNAL "libgme Version")
 
 #if (NOT DEFINED USE_GME_SPC)
     SET(USE_GME_SPC 1 CACHE BOOL "Enable SNES SPC music emulation")
+#endif()
+
+#if (NOT DEFINED USE_GME_SP2)
+    SET(USE_GME_SP2 1 CACHE BOOL "Enable SNES SPC2 compressed collection emulation")
 #endif()
 
 #if (NOT DEFINED USE_GME_VGM)

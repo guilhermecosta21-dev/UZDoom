@@ -33,8 +33,6 @@
 // POSSIBILITY OF SUCH DAMAGE.
 //
 
-#ifndef GLSLANG_WEB
-
 //
 // GL_EXT_spirv_intrinsics
 //
@@ -45,6 +43,15 @@
 
 namespace glslang {
 
+bool TSpirvTypeParameter::operator==(const TSpirvTypeParameter& rhs) const
+{
+    if (getAsConstant() != nullptr)
+        return getAsConstant()->getConstArray() == rhs.getAsConstant()->getConstArray();
+
+    assert(getAsType() != nullptr);
+    return *getAsType() == *rhs.getAsType();
+}
+
 //
 // Handle SPIR-V requirements
 //
@@ -54,20 +61,29 @@ TSpirvRequirement* TParseContext::makeSpirvRequirement(const TSourceLoc& loc, co
 {
     TSpirvRequirement* spirvReq = new TSpirvRequirement;
 
+    // The requirement name and the bracketed list are parsed independently, so a
+    // name paired with the wrong kind of list (e.g. extensions with an integer list,
+    // or capabilities with a string list) leaves the matching argument null.
     if (name == "extensions") {
-        assert(extensions);
-        for (auto extension : extensions->getSequence()) {
-            assert(extension->getAsConstantUnion());
-            spirvReq->extensions.insert(*extension->getAsConstantUnion()->getConstArray()[0].getSConst());
+        if (extensions == nullptr)
+            error(loc, "requires a list of extension name strings", name.c_str(), "");
+        else {
+            for (const auto& extension : extensions->getSequence()) {
+                assert(extension->getAsConstantUnion());
+                spirvReq->extensions.insert(*extension->getAsConstantUnion()->getConstArray()[0].getSConst());
+            }
         }
     } else if (name == "capabilities") {
-        assert(capabilities);
-        for (auto capability : capabilities->getSequence()) {
-            assert(capability->getAsConstantUnion());
-            spirvReq->capabilities.insert(capability->getAsConstantUnion()->getConstArray()[0].getIConst());
+        if (capabilities == nullptr)
+            error(loc, "requires a list of integer capabilities", name.c_str(), "");
+        else {
+            for (const auto& capability : capabilities->getSequence()) {
+                assert(capability->getAsConstantUnion());
+                spirvReq->capabilities.insert(capability->getAsConstantUnion()->getConstArray()[0].getIConst());
+            }
         }
     } else
-        error(loc, "unknow SPIR-V requirement", name.c_str(), "");
+        error(loc, "unknown SPIR-V requirement", name.c_str(), "");
 
     return spirvReq;
 }
@@ -98,10 +114,10 @@ void TIntermediate::insertSpirvRequirement(const TSpirvRequirement* spirvReq)
     if (!spirvRequirement)
         spirvRequirement = new TSpirvRequirement;
 
-    for (auto extension : spirvReq->extensions)
+    for (const auto& extension : spirvReq->extensions)
         spirvRequirement->extensions.insert(extension);
 
-    for (auto capability : spirvReq->capabilities)
+    for (const auto& capability : spirvReq->capabilities)
         spirvRequirement->capabilities.insert(capability);
 }
 
@@ -115,13 +131,13 @@ void TIntermediate::insertSpirvExecutionMode(int executionMode, const TIntermAgg
 
     TVector<const TIntermConstantUnion*> extraOperands;
     if (args) {
-        for (auto arg : args->getSequence()) {
+        for (const auto& arg : args->getSequence()) {
             auto extraOperand = arg->getAsConstantUnion();
             assert(extraOperand != nullptr);
             extraOperands.push_back(extraOperand);
         }
     }
-    spirvExecutionMode->modes[executionMode] = extraOperands;
+    spirvExecutionMode->modes[executionMode].push_back(std::move(extraOperands));
 }
 
 void TIntermediate::insertSpirvExecutionModeId(int executionMode, const TIntermAggregate* args)
@@ -130,14 +146,14 @@ void TIntermediate::insertSpirvExecutionModeId(int executionMode, const TIntermA
         spirvExecutionMode = new TSpirvExecutionMode;
 
     assert(args);
-    TVector<const TIntermConstantUnion*> extraOperands;
+    TVector<const TIntermTyped*> extraOperands;
 
-    for (auto arg : args->getSequence()) {
-        auto extraOperand = arg->getAsConstantUnion();
-        assert(extraOperand != nullptr);
+    for (const auto& arg : args->getSequence()) {
+        auto extraOperand = arg->getAsTyped();
+        assert(extraOperand != nullptr && extraOperand->getQualifier().isConstant());
         extraOperands.push_back(extraOperand);
     }
-    spirvExecutionMode->modeIds[executionMode] = extraOperands;
+    spirvExecutionMode->modeIds[executionMode].push_back(std::move(extraOperands));
 }
 
 //
@@ -150,7 +166,7 @@ void TQualifier::setSpirvDecorate(int decoration, const TIntermAggregate* args)
 
     TVector<const TIntermConstantUnion*> extraOperands;
     if (args) {
-        for (auto arg : args->getSequence()) {
+        for (const auto& arg : args->getSequence()) {
             auto extraOperand = arg->getAsConstantUnion();
             assert(extraOperand != nullptr);
             extraOperands.push_back(extraOperand);
@@ -165,9 +181,9 @@ void TQualifier::setSpirvDecorateId(int decoration, const TIntermAggregate* args
         spirvDecorate = new TSpirvDecorate;
 
     assert(args);
-    TVector<const TIntermConstantUnion*> extraOperands;
-    for (auto arg : args->getSequence()) {
-        auto extraOperand = arg->getAsConstantUnion();
+    TVector<const TIntermTyped*> extraOperands;
+    for (const auto& arg : args->getSequence()) {
+        auto extraOperand = arg->getAsTyped();
         assert(extraOperand != nullptr);
         extraOperands.push_back(extraOperand);
     }
@@ -181,7 +197,7 @@ void TQualifier::setSpirvDecorateString(int decoration, const TIntermAggregate* 
 
     assert(args);
     TVector<const TIntermConstantUnion*> extraOperands;
-    for (auto arg : args->getSequence()) {
+    for (const auto& arg : args->getSequence()) {
         auto extraOperand = arg->getAsConstantUnion();
         assert(extraOperand != nullptr);
         extraOperands.push_back(extraOperand);
@@ -201,55 +217,56 @@ TString TQualifier::getSpirvDecorateQualifierString() const
     const auto appendBool = [&](bool b) { qualifierString.append(std::to_string(b).c_str()); };
     const auto appendStr = [&](const char* s) { qualifierString.append(s); };
 
-    const auto appendDecorate = [&](const TIntermConstantUnion* constant) {
-        if (constant->getBasicType() == EbtFloat) {
-            float value = static_cast<float>(constant->getConstArray()[0].getDConst());
-            appendFloat(value);
+    const auto appendDecorate = [&](const TIntermTyped* constant) {
+        if (constant->getAsConstantUnion()) {
+            auto& constArray = constant->getAsConstantUnion()->getConstArray();
+            if (constant->getBasicType() == EbtFloat) {
+                float value = static_cast<float>(constArray[0].getDConst());
+                appendFloat(value);
+            } else if (constant->getBasicType() == EbtInt) {
+                int value = constArray[0].getIConst();
+                appendInt(value);
+            } else if (constant->getBasicType() == EbtUint) {
+                unsigned value = constArray[0].getUConst();
+                appendUint(value);
+            } else if (constant->getBasicType() == EbtBool) {
+                bool value = constArray[0].getBConst();
+                appendBool(value);
+            } else if (constant->getBasicType() == EbtString) {
+                const TString* value = constArray[0].getSConst();
+                appendStr(value->c_str());
+            } else
+                assert(0);
+        } else {
+            assert(constant->getAsSymbolNode());
+            appendStr(constant->getAsSymbolNode()->getName().c_str());
         }
-        else if (constant->getBasicType() == EbtInt) {
-            int value = constant->getConstArray()[0].getIConst();
-            appendInt(value);
-        }
-        else if (constant->getBasicType() == EbtUint) {
-            unsigned value = constant->getConstArray()[0].getUConst();
-            appendUint(value);
-        }
-        else if (constant->getBasicType() == EbtBool) {
-            bool value = constant->getConstArray()[0].getBConst();
-            appendBool(value);
-        }
-        else if (constant->getBasicType() == EbtString) {
-            const TString* value = constant->getConstArray()[0].getSConst();
-            appendStr(value->c_str());
-        }
-        else
-            assert(0);
     };
 
-    for (auto& decorate : spirvDecorate->decorates) {
+    for (const auto& decorate : spirvDecorate->decorates) {
         appendStr("spirv_decorate(");
         appendInt(decorate.first);
-        for (auto extraOperand : decorate.second) {
+        for (const auto& extraOperand : decorate.second) {
             appendStr(", ");
             appendDecorate(extraOperand);
         }
         appendStr(") ");
     }
 
-    for (auto& decorateId : spirvDecorate->decorateIds) {
+    for (const auto& decorateId : spirvDecorate->decorateIds) {
         appendStr("spirv_decorate_id(");
         appendInt(decorateId.first);
-        for (auto extraOperand : decorateId.second) {
+        for (const auto& extraOperand : decorateId.second) {
             appendStr(", ");
             appendDecorate(extraOperand);
         }
         appendStr(") ");
     }
 
-    for (auto& decorateString : spirvDecorate->decorateStrings) {
+    for (const auto& decorateString : spirvDecorate->decorateStrings) {
         appendStr("spirv_decorate_string(");
         appendInt(decorateString.first);
-        for (auto extraOperand : decorateString.second) {
+        for (const auto& extraOperand : decorateString.second) {
             appendStr(", ");
             appendDecorate(extraOperand);
         }
@@ -276,21 +293,27 @@ void TPublicType::setSpirvType(const TSpirvInstruction& spirvInst, const TSpirvT
 TSpirvTypeParameters* TParseContext::makeSpirvTypeParameters(const TSourceLoc& loc, const TIntermConstantUnion* constant)
 {
     TSpirvTypeParameters* spirvTypeParams = new TSpirvTypeParameters;
+    if (constant == nullptr) {
+        // The grammar's constant_expression does not guarantee a folded literal:
+        // a non-constant expression (already flagged by constantValueCheck) or a
+        // specialization constant reaches here with a null constant-union node.
+        error(loc, "expected a non-specialization constant", "spirv_type", "");
+        return spirvTypeParams;
+    }
     if (constant->getBasicType() != EbtFloat &&
         constant->getBasicType() != EbtInt &&
         constant->getBasicType() != EbtUint &&
         constant->getBasicType() != EbtBool &&
         constant->getBasicType() != EbtString)
         error(loc, "this type not allowed", constant->getType().getBasicString(), "");
-    else {
-        assert(constant);
+    else
         spirvTypeParams->push_back(TSpirvTypeParameter(constant));
-    }
 
     return spirvTypeParams;
 }
 
-TSpirvTypeParameters* TParseContext::makeSpirvTypeParameters(const TPublicType& type)
+TSpirvTypeParameters* TParseContext::makeSpirvTypeParameters(const TSourceLoc& /* loc */,
+                                                             const TPublicType& type)
 {
     TSpirvTypeParameters* spirvTypeParams = new TSpirvTypeParameters;
     spirvTypeParams->push_back(TSpirvTypeParameter(new TType(type)));
@@ -351,5 +374,3 @@ TSpirvInstruction* TParseContext::mergeSpirvInstruction(const TSourceLoc& loc, T
 }
 
 } // end namespace glslang
-
-#endif // GLSLANG_WEB

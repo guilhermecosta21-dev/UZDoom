@@ -43,21 +43,19 @@ VkPPShader::VkPPShader(VulkanRenderDevice* fb, PPShader *shader) : fb(fb)
 
 	prolog += shader->Defines;
 
-	VertexShader = ShaderBuilder()
+	VertexShader = GLSLCompiler()
 		.Type(ShaderType::Vertex)
 		.AddSource(shader->VertexShader.GetChars(), LoadShaderCode(shader->VertexShader, "", shader->Version).GetChars())
-		.DebugName(shader->VertexShader.GetChars())
 		.OnIncludeLocal(VkShaderManager::OnInclude)
 		.OnIncludeSystem(VkShaderManager::OnInclude)
-		.Create(shader->VertexShader.GetChars(), fb->device.get());
+		.Compile(fb->device.get());
 
-	FragmentShader = ShaderBuilder()
+	FragmentShader = GLSLCompiler()
 		.Type(ShaderType::Fragment)
 		.AddSource(shader->FragmentShader.GetChars(), LoadShaderCode(shader->FragmentShader, prolog, shader->Version).GetChars())
-		.DebugName(shader->FragmentShader.GetChars())
 		.OnIncludeLocal(VkShaderManager::OnInclude)
 		.OnIncludeSystem(VkShaderManager::OnInclude)
-		.Create(shader->FragmentShader.GetChars(), fb->device.get());
+		.Compile(fb->device.get());
 
 	fb->GetShaderManager()->AddVkPPShader(this);
 }
@@ -70,11 +68,9 @@ VkPPShader::~VkPPShader()
 
 void VkPPShader::Reset()
 {
-	if (fb)
-	{
-		fb->GetCommands()->DrawDeleteList->Add(std::move(VertexShader));
-		fb->GetCommands()->DrawDeleteList->Add(std::move(FragmentShader));
-	}
+	// SPIR-V is CPU memory only; the GPU never references it, so no deferred delete is needed
+	VertexShader.clear();
+	FragmentShader.clear();
 }
 
 FString VkPPShader::LoadShaderCode(const FString &lumpName, const FString &defines, int version)

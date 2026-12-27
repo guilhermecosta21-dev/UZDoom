@@ -171,7 +171,7 @@ void VkShaderManager::Deinit()
 
 VkShaderProgram *VkShaderManager::GetEffect(int effect, EPassType passType)
 {
-	if (compileIndex == -1 && effect >= 0 && effect < MAX_EFFECTS && mEffectShaders[passType][effect].frag)
+	if (compileIndex == -1 && effect >= 0 && effect < MAX_EFFECTS && !mEffectShaders[passType][effect].frag.empty())
 	{
 		return &mEffectShaders[passType][effect];
 	}
@@ -360,7 +360,7 @@ static const char *shaderBindings = R"(
 	vec4 noise4(vec4) { return vec4(0); }
 )";
 
-std::unique_ptr<VulkanShader> VkShaderManager::LoadVertShader(FString shadername, const char *vert_lump, const char *defines, AllShaderIndex type)
+std::vector<uint32_t> VkShaderManager::LoadVertShader(FString shadername, const char *vert_lump, const char *defines, AllShaderIndex type)
 {
 	FString code = GetTargetGlslVersion();
 	code << "#extension GL_GOOGLE_include_directive : enable\n";
@@ -376,16 +376,15 @@ std::unique_ptr<VulkanShader> VkShaderManager::LoadVertShader(FString shadername
 	code << "#line 1\n";
 	code << LoadPrivateShaderLump(vert_lump).GetChars() << "\n";
 
-	return ShaderBuilder()
+	return GLSLCompiler()
 		.Type(ShaderType::Vertex)
 		.AddSource(shadername.GetChars(), code.GetChars())
-		.DebugName(shadername.GetChars())
 		.OnIncludeLocal(OnInclude)
 		.OnIncludeSystem(OnInclude)
-		.Create(shadername.GetChars(), fb->device.get());
+		.Compile(fb->device.get());
 }
 
-std::unique_ptr<VulkanShader> VkShaderManager::LoadFragShader(FString shadername, const char *frag_lump, const char *material_lump, const char *light_lump, const char *defines, bool alphatest, bool gbufferpass, AllShaderIndex type)
+std::vector<uint32_t> VkShaderManager::LoadFragShader(FString shadername, const char *frag_lump, const char *material_lump, const char *light_lump, const char *defines, bool alphatest, bool gbufferpass, AllShaderIndex type)
 {
 	FString pre_placeholder = GetTargetGlslVersion();
 	pre_placeholder << "#extension GL_GOOGLE_include_directive : enable\n";
@@ -474,13 +473,12 @@ std::unique_ptr<VulkanShader> VkShaderManager::LoadFragShader(FString shadername
 		code << LoadPrivateShaderLump(light_lump).GetChars();
 	}
 
-	return ShaderBuilder()
+	return GLSLCompiler()
 		.Type(ShaderType::Fragment)
 		.AddSource(shadername.GetChars(), code.GetChars())
-		.DebugName(shadername.GetChars())
 		.OnIncludeLocal(OnInclude)
 		.OnIncludeSystem(OnInclude)
-		.Create(shadername.GetChars(), fb->device.get());
+		.Compile(fb->device.get());
 }
 
 FString VkShaderManager::GetTargetGlslVersion()

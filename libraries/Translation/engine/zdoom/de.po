@@ -2,15 +2,15 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: 1.0\n"
-"PO-Revision-Date: 2026-08-24 13:06+0000\n"
-"Last-Translator: Tim Richter <jank21976@gmail.com>\n"
+"PO-Revision-Date: 2026-12-15 09:51+0000\n"
+"Last-Translator: heiko123abc <heiko123abc@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/uzdoom/zdoom-engine-strings/de/>\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "PRESSKEY"
 msgstr "Drücke eine Taste."
@@ -97,7 +97,7 @@ msgstr ""
 
 msgid "QUITMSG2"
 msgstr ""
-"Lass es uns beenden—das wird\n"
+"Lass es uns durchziehen — das hier wird\n"
 "zu einem Blutbad!"
 
 msgid "QUITMSG3"
@@ -108,11 +108,11 @@ msgstr ""
 msgid "QUITMSG4"
 msgstr ""
 "Willst du sagen, dass du DOS\n"
-"mehr magst als ich?"
+"mehr magst als mich?"
 
 msgid "QUITMSG5"
 msgstr ""
-"Bitte gehe noch nicht—hinter\n"
+"Bitte gehe noch nicht — hinter\n"
 "der Ecke lauert noch ein Dämon!"
 
 msgid "QUITMSG6"
@@ -175,7 +175,7 @@ msgstr ""
 msgid "QUITMSG17"
 msgstr ""
 "Aber du bist unsere Hoffnung \n"
-"—meine einzige Chance!!"
+"— meine einzige Chance!!"
 
 msgid "QUITMSG18"
 msgstr "Niemand lässt Blackbird stehen."
@@ -198,13 +198,13 @@ msgstr ""
 
 msgid "QUITMSG23"
 msgstr ""
-"Bitte gehe nicht, es laufen noch mehr\n"
+"Bitte gehe nicht, es laufen immer noch\n"
 "Flemoiden herum!"
 
 msgid "QUITMSG24"
 msgstr ""
-"Gib nicht auf—die Flemoiden\n"
-"gewinnen sonst!"
+"Gib nicht auf — sonst gewinnen\n"
+"die Flemoiden!"
 
 msgid "QUITMSG25"
 msgstr ""
@@ -303,7 +303,7 @@ msgstr "Verbesserung umgeschaltet"
 # Printed when entering the idchoppers cheat, which gives the player a
 # chainsaw
 msgid "STSTR_CHOPPERS"
-msgstr "… gar nicht übel - GM"
+msgstr "… nicht schlecht - GM"
 
 msgid "STSTR_CLEV"
 msgstr "Wechsle Level…"
@@ -315,10 +315,10 @@ msgid "TXT_CHEATKEYS"
 msgstr "Alle Schlüssel"
 
 msgid "TXT_CHEATIDDQD"
-msgstr "Versuchst zu betrügen, was? Nun stirbst du!"
+msgstr "Versuchst zu betrügen, was? Jetzt stirbst du!"
 
 msgid "TXT_CHEATIDKFA"
-msgstr "Betrüger—du verdienst keine Waffen"
+msgstr "Betrüger — du verdienst keine Waffen"
 
 msgid "TXT_CHEATARTIFACTS3"
 msgstr "Du hast es"
@@ -568,7 +568,7 @@ msgid "GOTSTIM"
 msgstr "Stimpack genommen."
 
 msgid "GOTMEDINEED"
-msgstr "Medikit genommen, das du WIRKLICH brauchst!"
+msgstr "Medikit genommen, welches du DRINGEND gebraucht hast!"
 
 msgid "GOTMEDIKIT"
 msgstr "Medikit genommen."
@@ -600,9 +600,8 @@ msgstr "Unverwundbarkeit!"
 msgid "GOTBERSERK"
 msgstr "Berserker!"
 
-#, fuzzy
 msgid "GOTINVIS"
-msgstr "Teilweise Unsichtbarkeit"
+msgstr "Partielle Unsichtbarkeit"
 
 msgid "GOTSUIT"
 msgstr "Kontaminationsschutzanzug"
@@ -611,7 +610,7 @@ msgid "GOTMAP"
 msgstr "Computerbereichskarte"
 
 msgid "GOTVISOR"
-msgstr "Lichtverstärkungsgerät"
+msgstr "Nachtsichtgerät"
 
 msgid "GOTMSPHERE"
 msgstr "MegaSphäre!"
@@ -644,7 +643,7 @@ msgid "GOTBACKPACK"
 msgstr "Rucksack mit Munition genommen!"
 
 msgid "GOTBFG9000"
-msgstr "Das BFG9000! Oh, ja."
+msgstr "Die BFG9000! Oh, ja."
 
 msgid "GOTCHAINGUN"
 msgstr "Maschinengewehr genommen!"
@@ -656,13 +655,13 @@ msgid "GOTLAUNCHER"
 msgstr "Raketenwerfer genommen!"
 
 msgid "GOTPLASMA"
-msgstr "Plasma-Gewehr genommen!"
+msgstr "Plasmagewehr genommen!"
 
 msgid "GOTSHOTGUN"
-msgstr "Du hast die Schrotflinte bekommen!"
+msgstr "Schrotflinte genommen!"
 
 msgid "GOTSHOTGUN2"
-msgstr "Du hast die Superschrotflinte bekommen!"
+msgstr "Superschrotflinte genommen!"
 
 msgid "PICKUP_PISTOL_DROPPED"
 msgstr "Pistole genommen."
@@ -677,7 +676,7 @@ msgid "BETA_BONUS3"
 msgstr "Teuflisches Zepter genommen."
 
 msgid "BETA_BONUS4"
-msgstr "Unheilige Bibel genommen."
+msgstr "Satanische Bibel genommen."
 
 msgid "PD_BLUEO"
 msgstr "Du brauchst einen blauen Schlüssel, um dieses Objekt zu aktivieren"
@@ -742,7 +741,7 @@ msgstr "Schütze"
 
 # a.k.a. former commando
 msgid "CC_HEAVY"
-msgstr "MG-Schütze"
+msgstr "Schwerer Waffenträger"
 
 msgid "CC_IMP"
 msgstr "Kobold"
@@ -1179,7 +1178,7 @@ msgid "OB_BEAST"
 msgstr "%o wurde von dem Werdrachen verschmort."
 
 msgid "OB_CLINK"
-msgstr "%o wurde von der Säbelklaue zerschlitzt."
+msgstr "%o wurde von der Säbelklaue aufgeschlitzt."
 
 msgid "OB_DSPARIL1"
 msgstr "%o wurde von D'Sparils Schlange verbrüht."
@@ -1323,7 +1322,7 @@ msgid "TXT_KEY_CASTLE"
 msgstr "Burgschlüssel"
 
 msgid "TXT_ARTIINVULNERABILITY2"
-msgstr "Ikone des Verteidigers"
+msgstr "Zeichen des Verteidigers"
 
 msgid "TXT_ARTISUMMON"
 msgstr "Dunkler Diener"
@@ -1350,7 +1349,7 @@ msgid "TXT_ARTIBLASTRADIUS"
 msgstr "Rückstoßscheibe"
 
 msgid "TXT_ARTIHEALINGRADIUS"
-msgstr "Verbannungsgerät"
+msgstr "Zauber des Mystischen Einflusses"
 
 msgid "TXT_ARTIPUZZSKULL"
 msgstr "Yoricks Schädel"
@@ -1377,7 +1376,7 @@ msgid "TXT_ARTIPUZZBOOK1"
 msgstr "Dämonenkodex"
 
 msgid "TXT_ARTIPUZZBOOK2"
-msgstr "#Liber Oscura"
+msgstr "Liber Oscura"
 
 msgid "TXT_ARTIPUZZSKULL2"
 msgstr "Flammenmaske"
@@ -1590,10 +1589,10 @@ msgid "TAG_ARTIPOISONBAG3"
 msgstr "Flechettre (Granate)"
 
 msgid "TAG_ARTIHEALINGRADIUS"
-msgstr "Mystic Ambit Zauberspruch"
+msgstr "Zauber des Mystischen Einflusses"
 
 msgid "TAG_ARTIDEFENDER"
-msgstr "Ikone des Verteidigers"
+msgstr "Zeichen des Verteidigers"
 
 msgid "TAG_ARTIPORK"
 msgstr "Porkalator"
@@ -2492,7 +2491,7 @@ msgid "GOTCHEXARMOR"
 msgstr "Du hast die Chex® Rüstung genommen."
 
 msgid "GOTSUPERCHEXARMOR"
-msgstr "Du hast die Super-Chex®Rüstung genommen!"
+msgstr "Du hast die Super-Chex® Rüstung genommen!"
 
 msgid "GOTWATER"
 msgstr "Du hast ein Glas Wasser genommen."
@@ -2561,7 +2560,7 @@ msgid "GOTRAPIDZORCHER"
 msgstr "Du hast den schnellen Zorcher genommen!"
 
 msgid "GOTSUPERBOOTSPORK"
-msgstr "Du hast den Super-Gabelquirl genommen!"
+msgstr "Du hast den Supergöffel genommen!"
 
 msgid "GOTZORCHPROPULSOR"
 msgstr "Du hast den Propellerzorcher genommen!"
@@ -2582,7 +2581,7 @@ msgid "TAG_SPOON"
 msgstr "Löffel"
 
 msgid "TAG_SPORK"
-msgstr "Supergabel"
+msgstr "Supergöffel"
 
 msgid "TAG_MINIZORCHER"
 msgstr "Minizorcher"
@@ -2728,8 +2727,8 @@ msgstr ""
 
 msgid "CNIGHTMARE"
 msgstr ""
-"Achtung, das ist schwer!\n"
-"Willst du das wirklich machen.\n"
+"Achtung, das wird schwer!\n"
+"Willst du wirklich fortfahren?\n"
 "\n"
 "Drücke Y oder N."
 
@@ -2863,7 +2862,7 @@ msgid "MNU_BLACKPLAGUE"
 msgstr "Von der Pest besessen"
 
 msgid "MNU_SQUIRE"
-msgstr "Gutsherr"
+msgstr "Knappe"
 
 msgid "MNU_KNIGHT"
 msgstr "Ritter"
@@ -2908,7 +2907,7 @@ msgid "MNU_ARCHMAGE"
 msgstr "Erzmagier"
 
 msgid "MNU_CHOOSECLASS"
-msgstr "Figurengruppe wählen:"
+msgstr "Klasse wählen:"
 
 msgid "MNU_FIGHTER"
 msgstr "Krieger"
@@ -2933,7 +2932,7 @@ msgid "MNU_COTD"
 msgstr "Stadt der Verdammten"
 
 msgid "MNU_HELLSMAW"
-msgstr "Der Schlund zur Hölle"
+msgstr "Höllenschlund"
 
 msgid "MNU_DOME"
 msgstr "D'Sparils Dom"
@@ -2966,7 +2965,7 @@ msgid "GMPLYMNU_INFINITEAMMO"
 msgstr "Unendlich Munition"
 
 msgid "GMPLYMNU_INFINITEINVENTORY"
-msgstr "Unendliche Gegenstände"
+msgstr "Unendlich Gegenstände"
 
 msgid "GMPLYMNU_NOMONSTERS"
 msgstr "Keine Monster"
@@ -2978,7 +2977,7 @@ msgid "GMPLYMNU_MONSTERSRESPAWN"
 msgstr "Monster kehren zurück"
 
 msgid "GMPLYMNU_NORESPAWN"
-msgstr "Kein Zurückkehren"
+msgstr "Monster erscheinen nicht wieder"
 
 msgid "GMPLYMNU_ITEMSRESPAWN"
 msgstr "Gegenstände erscheinen wieder"
@@ -2993,7 +2992,7 @@ msgid "GMPLYMNU_INSTANTREACTION"
 msgstr "Alptraum Monsterreflexe"
 
 msgid "GMPLYMNU_DEGENERATION"
-msgstr "Entartung"
+msgstr "Degeneration"
 
 msgid "GMPLYMNU_NOAUTOAIM"
 msgstr "Zielautomatik zulassen"
@@ -3032,7 +3031,7 @@ msgid "GMPLYMNU_DONTCHECKAMMO"
 msgstr "Munition beim Waffenwechsel prüfen"
 
 msgid "GMPLYMNU_KILLBOSSSPAWNS"
-msgstr "Icons Tod tötet seine Lakaien"
+msgstr "Tod des Zeichens der Sünde tötet seine Lakaien"
 
 msgid "GMPLYMNU_NOCOUNTENDMONSTER"
 msgstr "Monster in Level-Beenden-Sektor zählen"
@@ -3065,7 +3064,7 @@ msgid "GMPLYMNU_ALLOWEXIT"
 msgstr "Verlassen erlauben"
 
 msgid "GMPLYMNU_BARRELSRESPAWN"
-msgstr "Fässer kehren zurück"
+msgstr "Fässer erscheinen wieder"
 
 msgid "GMPLYMNU_RESPAWNPROTECTION"
 msgstr "Respawn-Schutz"
@@ -3173,7 +3172,7 @@ msgid "CMPTMNU_ANYBOSSDEATH"
 msgstr "Jeder Boss-Tod zählt für Spezialaktionen"
 
 msgid "CMPTMNU_NODOORLIGHT"
-msgstr "BOOM-Türlichteffekt deaktivieren"
+msgstr "BOOM Türlichteffekt deaktivieren"
 
 msgid "CMPTMNU_LIGHT"
 msgstr "Finde benachbartes Licht wie in Doom"
@@ -3209,13 +3208,13 @@ msgid "CMPTMNU_WALLRUN"
 msgstr "Ermögliche Wandrennen"
 
 msgid "CMPTMNU_RAVENSCROLL"
-msgstr "Raven-Scroller benutzen originale Geschwindigkeit"
+msgstr "Raven Scroller benutzen originale Geschwindigkeit"
 
 msgid "CMPTMNU_TRACE"
 msgstr "Selbstreferenzierende Sektoren blockieren keine Schüsse"
 
 msgid "CMPTMNU_HITSCAN"
-msgstr "Benutze Original-Doom-Code für Hitscan-Checks"
+msgstr "Ursprünglichen Doom Code für Hitscan Checks benutzen"
 
 msgid "CMPTMNU_MISSILECLIP"
 msgstr "Benutze Doom-Größen für Kollisionen mit Projektilen"
@@ -3233,10 +3232,10 @@ msgid "CMPTMNU_SPRITESORT"
 msgstr "Umgekehrte Spritesortierung"
 
 msgid "CMPTMNU_SOUNDBEHAVIOR"
-msgstr "Sound-Verhalten"
+msgstr "Soundverhalten"
 
 msgid "CMPTMNU_SOUNDSLOTS"
-msgstr "Amputiere Soundsystem für geräuschloses BFG"
+msgstr "Soundsystem für geräuschlosen BFG Trick einschränken"
 
 msgid "CMPTMNU_SILENTPICKUP"
 msgstr "Andere können deine Gegenstandsaufnahmen nicht hören"
@@ -3260,7 +3259,7 @@ msgid "CMPTMNU_CHECKSWITCHRANGE"
 msgstr "Erlaube fehlerhaftes CheckSwitchRange Verhalten"
 
 msgid "CMPTMNU_RAILINGHACK"
-msgstr "Fehlerhafte Strife-Geländer"
+msgstr "Fehlerhafte Strife Geländer"
 
 msgid "CMPTMNU_EXPLODE1"
 msgstr "Keine vertikale Bewegung durch Explosionen"
@@ -3440,7 +3439,7 @@ msgid "MAPCOLORMNU_COUNTITEMCOLOR"
 msgstr "Zähle Gegenstände"
 
 msgid "MAPCOLORMNU_OVERLAY"
-msgstr "Overlay-Modus"
+msgstr "Overlay Modus"
 
 msgid "MAPCOLORMNU_OVCHEATMODE"
 msgstr "Overlay-Cheatmodus"
@@ -3584,7 +3583,7 @@ msgid "SCRBRDMNU_OTHERPLAYERCOLOR"
 msgstr "Andere Spielerfarbe"
 
 msgid "SCRBRDMNU_DEATHMATCH"
-msgstr "Deathmatch-Optionen"
+msgstr "Deathmatch Optionen"
 
 msgid "SCRBRDMNU_TEAMDEATHMATCH"
 msgstr "Team-Deathmatch-Optionen"
@@ -3620,7 +3619,7 @@ msgid "ALTHUDMNU_SHOWTIME"
 msgstr "Zeit anzeigen"
 
 msgid "ALTHUDMNU_TIMECOLOR"
-msgstr "Zeit-Farbe"
+msgstr "Zeit Farbe"
 
 msgid "ALTHUDMNU_SHOWLAG"
 msgstr "Netzwerklatenz anzeigen"
@@ -3659,10 +3658,10 @@ msgid "ALTHUDMNU_TITLECOLOR"
 msgstr "Farbe für Levelnamen"
 
 msgid "ALTHUDMNU_MAPTIMECOLOR"
-msgstr "Farbe für Level-Zeit"
+msgstr "Farbe für Levelzeit"
 
 msgid "ALTHUDMNU_HUBTIMECOLOR"
-msgstr "Farbe für Hub-Zeit"
+msgstr "Farbe für Hubzeit"
 
 msgid "ALTHUDMNU_TOTALTIMECOLOR"
 msgstr "Farbe für Gesamtzeit"
@@ -3674,10 +3673,10 @@ msgid "ALTHUDMNU_COORDINATEMODE"
 msgstr "Koordinatenmodus"
 
 msgid "ALTHUDMNU_STATSNAMECOLOR"
-msgstr "Farbe für Statistik-Namen"
+msgstr "Farbe für Statistik (Namen)"
 
 msgid "ALTHUDMNU_STATSCOLOR"
-msgstr "Farbe für Statistik-Nummern"
+msgstr "Farbe für Statistik (Zahlen)"
 
 msgid "DSPLYMNU_CAPFPS"
 msgstr "Renderinterpolation"
@@ -3710,10 +3709,10 @@ msgid "DSPLYMNU_GZDFULLBRIGHT"
 msgstr "Ignoriere Sektorfarbe bei voller Helligkeit"
 
 msgid "DSPLYMNU_SCALEFUZZ"
-msgstr "Skaliere Fuzz-Effekt"
+msgstr "Unschärfeeffekt Skalieren"
 
 msgid "DSPLYMNU_DRAWFUZZ"
-msgstr "Benutze Fuzz-Effekt"
+msgstr "Benutzter Unschärfeeffekt"
 
 msgid "DSPLYMNU_OLDTRANS"
 msgstr "Klasssische Transparenz"
@@ -3725,10 +3724,10 @@ msgid "DSPLYMNU_ROCKETTRAILS"
 msgstr "Raketenschweife"
 
 msgid "DSPLYMNU_BLOODTYPE"
-msgstr "Blut-Typ"
+msgstr "Blut"
 
 msgid "DSPLYMNU_PUFFTYPE"
-msgstr "Pistolenrauch-Typ"
+msgstr "Pistolenrauch"
 
 msgid "DSPLYMNU_MAXPARTICLES"
 msgstr "Anzahl Partikel"
@@ -3737,7 +3736,7 @@ msgid "DSPLYMNU_MAXDECALS"
 msgstr "Anzahl Trefferspuren"
 
 msgid "DSPLYMNU_PLAYERSPRITES"
-msgstr "Zeige Spieler-Sprites"
+msgstr "Spieler Sprites Anzeigen"
 
 msgid "DSPLYMNU_DEATHCAM"
 msgstr "Todeskamera"
@@ -3782,7 +3781,7 @@ msgid "SCALEMNU_STATBAR"
 msgstr "Statusleiste"
 
 msgid "SCALEMNU_HUD"
-msgstr "Vollbild-HUD"
+msgstr "Vollbild HUD"
 
 msgid "SCALEMNU_ALTHUD"
 msgstr "Alternatives HUD"
@@ -3842,7 +3841,7 @@ msgid "HUDMNU_SCALEOPT"
 msgstr "Skalierungsoptionen"
 
 msgid "MISCMNU_QUERYIWAD"
-msgstr "Zeige IWAD-Auswahl"
+msgstr "IWAD Auswahl anzeigen"
 
 msgid "MISCMNU_ALLCHEATS"
 msgstr "Ermögliche Cheats aus allen Spielen"
@@ -3905,10 +3904,10 @@ msgid "OPTVAL_SPRITESPARTICLES"
 msgstr "Sprites und Partikel"
 
 msgid "OPTVAL_MELT"
-msgstr "Verlauf"
+msgstr "Schmelzen"
 
 msgid "OPTVAL_BURN"
-msgstr "Einbrennen"
+msgstr "Verbrennen"
 
 msgid "OPTVAL_CROSSFADE"
 msgstr "Überblenden"
@@ -3924,7 +3923,7 @@ msgid "OPTVAL_SMOOTH_2"
 msgstr "Glatt"
 
 msgid "OPTVAL_TRANSLUCENT"
-msgstr "Transparent"
+msgstr "Transparenz"
 
 msgid "OPTVAL_FUZZ"
 msgstr "Unschärfe"
@@ -4221,7 +4220,7 @@ msgid "OPTSTR_SPLINE"
 msgstr "Spline"
 
 msgid "DSPLYMNU_GLOPT"
-msgstr "Hardwarerenderer"
+msgstr "Hardware Renderer"
 
 msgid "DSPLYMNU_SWOPT"
 msgstr "Software Renderer"
@@ -4230,7 +4229,7 @@ msgid "GLMNU_TITLE"
 msgstr "Hardware-Renderer Optionen"
 
 msgid "GLMNU_DYNLIGHT"
-msgstr "Dynamisches-Licht-Optionen"
+msgstr "Optionen für Dynamisches Licht"
 
 msgid "GLTEXMNU_SORTDRAWLIST"
 msgstr "Renderlisten nach Textur sortieren"
@@ -4275,7 +4274,7 @@ msgid "GLPREFMNU_SPRBLEND"
 msgstr "Glätte Spritekanten"
 
 msgid "GLPREFMNU_FUZZSTYLE"
-msgstr "Fuzz Stil"
+msgstr "Unschärfe Stil"
 
 msgid "GLPREFMNU_SPRBILLBOARD"
 msgstr "Spriteausrichtung"
@@ -4469,7 +4468,7 @@ msgstr ""
 "unterstützte Version."
 
 msgid "TXT_NOMAPSG"
-msgstr "Spielstand '%s' hat keine Information über den alktuellen Level."
+msgstr "Spielstand '%s' hat keine Information über das alktuelle Level."
 
 msgid "TXT_NOGLOBALSJSON"
 msgstr "%s' ist kein gültiger Spielstand. 'globals.json' fehlt."
@@ -4871,7 +4870,7 @@ msgid "NETMNU_CHATSLOMO"
 msgstr "Chat-Verlangsamungsmodus (Sekunden)"
 
 msgid "OPTMNU_HAPTICS"
-msgstr "Haptik-Optionen"
+msgstr "Haptikeinstellungen"
 
 # How the engine should handle haptics in old mods
 msgid "HAPMNU_COMPAT"
@@ -5480,7 +5479,7 @@ msgid "TXT_LEADBOOTS{ON|OFF}"
 msgstr "Bleistiefel: {AN|AUS}"
 
 msgid "TXT_NOTARGET_{ON|OFF}"
-msgstr "notarget: {AN|AUS}"
+msgstr "Notarget: {AN|AUS}"
 
 msgid "TXT_CHASECAM_{ON|OFF}"
 msgstr "Chasecam: {AN|AUS}"
@@ -5500,3 +5499,51 @@ msgstr "Unbesiegbarer Modus: {AN|AUS}"
 
 msgid "MSG{ON|OFF}"
 msgstr "Meldungen: {AN|AUS}"
+
+msgid "AUTOMAPMNU_SHOWSEENFRIENDLIES"
+msgstr "Freundliche Charaktere anzeigen"
+
+msgid "AUTOMAPMNU_SHOWSEENITEMS"
+msgstr "Gegenstände anzeigen"
+
+msgid "AUTOMAPMNU_SHOWSEENMONSTERS"
+msgstr "Monster anzeigen"
+
+msgid "AUTOMAPMNU_SHOWSEENCORPSES"
+msgstr "Leichen anzeigen"
+
+msgid "AUTOMAPMNU_SHOWSEENDECORATIONS"
+msgstr "Dekoration anzeigen"
+
+msgid "AUTOMAPMNU_MATCHSTATUSBAR"
+msgstr "Automap Statusleiste an HUD anpassen"
+
+msgid "OPTVAL_MONSTERS"
+msgstr "Monster"
+
+msgid "CMPTMNU_TRANSFERSECRET"
+msgstr "BOOMs Transfer geheimnisse"
+
+msgid "CMPTMNU_IGNOREWAD"
+msgstr "WAD Kompatibilitätseinstellungen ignorieren"
+
+msgid "CMPTMNU_MAP_YES"
+msgstr "(WAD: Ja)"
+
+msgid "CMPTMNU_MAP_NO"
+msgstr "(WAD: Nein)"
+
+msgid "CMPTMNU_AUTO_YES"
+msgstr "(Auto: Ja)"
+
+msgid "CMPTMNU_MAP_YES_IGN"
+msgstr "(WAD: Ja, ignoriert)"
+
+msgid "CMPTMNU_MAP_NO_IGN"
+msgstr "(WAD: Nein, ignoriert)"
+
+msgid "CMPTMNU_NOCOUNTLOST"
+msgstr "Zähle Verlorene Seelen nicht zur Monsteranzahl"
+
+msgid "CMPTMNU_INFINITEMELEE"
+msgstr "Vertikal unendliche Nahkampfreichweite"

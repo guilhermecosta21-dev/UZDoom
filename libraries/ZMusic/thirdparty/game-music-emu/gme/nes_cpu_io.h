@@ -9,6 +9,8 @@
 
 #include "blargg_source.h"
 
+#include <cstring>
+
 int Nsf_Emu::cpu_read( nes_addr_t addr )
 {
 	int result, i;
@@ -79,10 +81,26 @@ void Nsf_Emu::cpu_write( nes_addr_t addr, int data )
 		return;
 	}
 
+	if ( fds && ( addr >= 0x5FF6 && addr <= 0x5FFD ) )
+	{
+		int32_t offset = rom.mask_addr( data * (int32_t) bank_size );
+		if ( offset >= rom.size() )
+			set_warning( "Invalid bank" );
+		unsigned bank = addr - 0x5FF6;
+		byte* out = sram;
+		if ( bank >= 2 )
+		{
+			out = fds->sram;
+			bank -= 2;
+		}
+		memcpy( &out [bank * bank_size], rom.at_addr( offset ), bank_size );
+		return;
+	}
+
 	unsigned bank = addr - bank_select_addr;
 	if ( bank < bank_count )
 	{
-		blargg_long offset = rom.mask_addr( data * (blargg_long) bank_size );
+		int32_t offset = rom.mask_addr( data * (int32_t) bank_size );
 		if ( offset >= rom.size() )
 			set_warning( "Invalid bank" );
 		cpu::map_code( (bank + 8) * bank_size, bank_size, rom.at_addr( offset ) );

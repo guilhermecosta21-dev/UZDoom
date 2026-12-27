@@ -13,5 +13,9 @@ add_library( bz2 STATIC
     decompress.c
     huffman.c
     randtable.c )
+target_include_directories( bz2 INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}" )
+# find_package(BZip2) users (FreeType) link BZip2::BZip2; point it at this target
+# so FindBZip2 does not create an imported target whose location is just "bz2".
+add_library( BZip2::BZip2 ALIAS bz2 )
 link_libraries("-static")
 target_link_libraries( bz2 )

@@ -96,14 +96,14 @@ bool Hes_Cpu::run( hes_time_t end_time )
 	state_t s = this->state_;
 	this->state = &s;
 	// even on x86, using s.time in place of s_time was slower
-	blargg_long s_time = s.time;
+	int32_t s_time = s.time;
 
 	// registers
-	uint_fast16_t pc = r.pc;
+	uint16_t pc = r.pc;
 	uint_fast8_t a = r.a;
 	uint_fast8_t x = r.x;
 	uint_fast8_t y = r.y;
-	uint_fast16_t sp;
+	uint16_t sp;
 	SET_SP( r.sp );
 
 	#define IS_NEG (nz & 0x8080)
@@ -154,8 +154,16 @@ loop:
 	check( (unsigned) a < 0x100 );
 	check( (unsigned) x < 0x100 );
 
-	uint8_t const* instr = s.code_map [pc >> page_shift];
+	uint8_t const* instr;
 	uint_fast8_t opcode;
+
+	if ( (unsigned) GET_SP() >= 0x100 || (unsigned) a >= 0x100 || (unsigned) x >= 0x100 )
+	{
+		illegal_encountered = 1;
+		goto out_of_time;
+	}
+
+	instr = s.code_map [pc >> page_shift];
 
 	// TODO: eliminate this special case
 	#if BLARGG_NONPORTABLE
@@ -996,7 +1004,7 @@ possibly_out_of_time:
 			hes_time_t new_time = end_time_;
 			if ( !(status & st_i) && new_time > irq_time_ )
 				new_time = irq_time_;
-			blargg_long delta = s.base - new_time;
+			int32_t delta = s.base - new_time;
 			s.base = new_time;
 			s_time += delta;
 		}
@@ -1064,7 +1072,7 @@ possibly_out_of_time:
 		status &= ~st_i;
 	handle_cli: {
 		this->r.status = status; // update externally-visible I flag
-		blargg_long delta = s.base - irq_time_;
+		int32_t delta = s.base - irq_time_;
 		if ( delta <= 0 )
 		{
 			if ( TIME < irq_time_ )
@@ -1095,7 +1103,7 @@ possibly_out_of_time:
 		status |= st_i;
 	handle_sei: {
 		this->r.status = status; // update externally-visible I flag
-		blargg_long delta = s.base - end_time_;
+		int32_t delta = s.base - end_time_;
 		s.base = end_time_;
 		s_time += delta;
 		if ( s_time < 0 )
@@ -1262,7 +1270,7 @@ interrupt:
 		status |= st_i;
 		this->r.status = status; // update externally-visible I flag
 
-		blargg_long delta = s.base - end_time_;
+		int32_t delta = s.base - end_time_;
 		s.base = end_time_;
 		s_time += delta;
 		goto loop;

@@ -2,15 +2,15 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: 1.0\n"
-"PO-Revision-Date: 2026-08-10 23:42-0400\n"
-"Last-Translator: Marcus Minhorst <marcus.minhorst@gmail.com>\n"
+"PO-Revision-Date: 2026-12-13 02:10+0000\n"
+"Last-Translator: Marcus Minhorst <the-phinet@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/projects/uzdoom/common/zh_Hans/>\n"
 "Language: zh_Hans\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: python 3.14.6 polib 1.2.0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "PRESSYN"
 msgstr "按Y键确认，按N键取消。"
@@ -1591,6 +1591,7 @@ msgstr "附加图像"
 msgid "PICKER_NOAUTOLOAD"
 msgstr "禁用自动加载"
 
+#, fuzzy
 msgid "PICKER_DONTASK"
 msgstr "不要再问我"
 
@@ -1891,3 +1892,30 @@ msgstr "传播"
 # Jargon.
 msgid "REVMNU_DENSITY"
 msgstr "密度"
+
+msgid "ADLVLMODEL_OCONNEL"
+msgstr "Jamie O'Connel的FM合成器驱动"
+
+msgid "ADLVLMODEL_MS_ADLIB"
+msgstr "MS AdLib驱动"
+
+msgid "OPTVAL_DOSBOXOPL2"
+msgstr "DOSBox OPL2"
+
+msgid "OPTVAL_NUKEDOPL2"
+msgstr "Nuked OPL2"
+
+msgid "OPTVAL_NUKEDCQM"
+msgstr "Nuked CQM (创新的OPL3克隆)"
+
+msgid "OPTVAL_NUKEDOPL3FAST"
+msgstr "Nuked OPL3快速版"
+
+msgid "ADLVLMODEL_IMF_CREATOR"
+msgstr "IMF生成器"
+
+msgid "MNU_SAVEOLDVERSION"
+msgstr "旧引擎的版本"
+
+msgid "MNU_SAVEMISSINGWADS"
+msgstr "缺失内容"

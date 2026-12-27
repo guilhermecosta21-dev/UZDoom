@@ -8,6 +8,10 @@
 #define BOOST_PFR_CONFIG_HPP
 #pragma once
 
+#if defined(BOOST_USE_MODULES)
+#include <compare>
+#endif
+
 #if !defined(BOOST_USE_MODULES) && (__cplusplus >= 201402L || (defined(_MSC_VER) && defined(_MSVC_LANG) && _MSC_VER > 1900))
 #include <type_traits> // to get non standard platform macro definitions (__GLIBCXX__ for example)
 #endif
@@ -54,7 +58,7 @@
 #endif
 
 #ifndef BOOST_PFR_USE_CPP26
-#if __cpp_structured_bindings >= 202411L && __cpp_lib_forward_like >= 202207L
+#if __cplusplus > 202302L && __cpp_structured_bindings >= 202411L && __cpp_lib_forward_like >= 202207L
 #define BOOST_PFR_USE_CPP26 1
 #else
 #define BOOST_PFR_USE_CPP26 0

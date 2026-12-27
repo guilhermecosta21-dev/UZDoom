@@ -36,7 +36,6 @@
 
 class VulkanRenderDevice;
 class VulkanDevice;
-class VulkanShader;
 class VkPPShader;
 class PPShader;
 
@@ -83,8 +82,8 @@ struct PushConstants
 class VkShaderProgram
 {
 public:
-	std::unique_ptr<VulkanShader> vert;
-	std::unique_ptr<VulkanShader> frag;
+	std::vector<uint32_t> vert;
+	std::vector<uint32_t> frag;
 };
 
 class VkShaderManager
@@ -105,8 +104,8 @@ public:
 	void RemoveVkPPShader(VkPPShader* shader);
 
 private:
-	std::unique_ptr<VulkanShader> LoadVertShader(FString shadername, const char *vert_lump, const char *defines, AllShaderIndex type);
-	std::unique_ptr<VulkanShader> LoadFragShader(FString shadername, const char *frag_lump, const char *material_lump, const char *light_lump, const char *defines, bool alphatest, bool gbufferpass, AllShaderIndex type);
+	std::vector<uint32_t> LoadVertShader(FString shadername, const char *vert_lump, const char *defines, AllShaderIndex type);
+	std::vector<uint32_t> LoadFragShader(FString shadername, const char *frag_lump, const char *material_lump, const char *light_lump, const char *defines, bool alphatest, bool gbufferpass, AllShaderIndex type);
 
 	FString GetTargetGlslVersion();
 	FString LoadPublicShaderLump(const char *lumpname);

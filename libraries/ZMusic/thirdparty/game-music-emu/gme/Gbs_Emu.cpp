@@ -154,7 +154,7 @@ void Gbs_Emu::set_bank( int n )
 		n = 1;
 	}
 
-	blargg_long addr = n * (blargg_long) bank_size;
+	int32_t addr = n * (int32_t) bank_size;
 	if (addr > rom.size())
 	{
 		return;
@@ -248,7 +248,11 @@ blargg_err_t Gbs_Emu::run_clocks( blip_time_t& duration, int )
 		long count = duration - cpu_time;
 		cpu_time = duration;
 		bool result = cpu::run( count );
-		cpu_time -= cpu::remain();
+
+		if ( cpu_time >= cpu::remain() )
+			cpu_time -= cpu::remain();
+		else
+			cpu_time = 0;
 
 		if ( result )
 		{
