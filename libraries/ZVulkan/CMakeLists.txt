@@ -12,6 +12,7 @@ set(ZVULKAN_THIRDPARTY_SOURCES
 	src/glslang/glslang/Include/BaseTypes.h
 	src/glslang/glslang/Include/Common.h
 	src/glslang/glslang/Include/ConstantUnion.h
+	src/glslang/glslang/Include/defer.h
 	src/glslang/glslang/Include/glslang_c_interface.h
 	src/glslang/glslang/Include/glslang_c_shader_types.h
 	src/glslang/glslang/Include/InfoSink.h
@@ -97,16 +98,15 @@ set(ZVULKAN_THIRDPARTY_SOURCES
 	src/glslang/spirv/Logger.cpp
 	src/glslang/spirv/Logger.h
 	src/glslang/spirv/NonSemanticDebugPrintf.h
-	src/glslang/spirv/NonSemanticShaderDebugInfo100.h
-	src/glslang/spirv/spirv.hpp
+	src/glslang/spirv/NonSemanticShaderDebugInfo.h
+	src/glslang/spirv/spirv.hpp11
 	src/glslang/spirv/SpvBuilder.cpp
 	src/glslang/spirv/SpvBuilder.h
 	src/glslang/spirv/spvIR.h
 	src/glslang/spirv/SpvPostProcess.cpp
-	src/glslang/spirv/SPVRemapper.cpp
-	src/glslang/spirv/SPVRemapper.h
 	src/glslang/spirv/SpvTools.cpp
 	src/glslang/spirv/SpvTools.h
+	src/glslang/spirv/spvUtil.h
 	src/glslang/spirv/CInterface/spirv_c_interface.cpp
 )
 
@@ -138,12 +138,9 @@ set(ZVULKAN_INCLUDES
 )
 
 set(VULKAN_INCLUDES
-	include/vulkan/vk_enum_string_helper.h
 	include/vulkan/vk_icd.h
 	include/vulkan/vk_layer.h
-	include/vulkan/vk_layer_dispatch_table.h
 	include/vulkan/vk_platform.h
-	include/vulkan/vk_sdk_platform.h
 	include/vulkan/vulkan.h
 	include/vulkan/vulkan_android.h
 	include/vulkan/vulkan_beta.h
@@ -154,8 +151,9 @@ set(VULKAN_INCLUDES
 	include/vulkan/vulkan_ios.h
 	include/vulkan/vulkan_macos.h
 	include/vulkan/vulkan_metal.h
-	include/vulkan/vulkan_mir.h
+	include/vulkan/vulkan_ohos.h
 	include/vulkan/vulkan_screen.h
+	include/vulkan/vulkan_ubm.h
 	include/vulkan/vulkan_vi.h
 	include/vulkan/vulkan_wayland.h
 	include/vulkan/vulkan_win32.h

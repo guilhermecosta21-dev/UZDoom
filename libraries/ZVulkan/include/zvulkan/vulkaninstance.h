@@ -2,6 +2,11 @@
 
 #include "vulkan.h"
 #include "volk/volk.h"
+
+// Must match src/vk_mem_alloc/vk_mem_alloc.cpp
+#ifndef VMA_EXTERNAL_MEMORY_WIN32
+#define VMA_EXTERNAL_MEMORY_WIN32 0
+#endif
 #include "vk_mem_alloc/vk_mem_alloc.h"
 
 #if defined(_WIN32)
