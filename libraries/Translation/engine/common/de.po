@@ -2,15 +2,15 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: 1.0\n"
-"PO-Revision-Date: 2026-08-10 23:42-0400\n"
-"Last-Translator: Marcus Minhorst <marcus.minhorst@gmail.com>\n"
+"PO-Revision-Date: 2026-12-15 09:51+0000\n"
+"Last-Translator: heiko123abc <heiko123abc@users.noreply.hosted.weblate.org>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/uzdoom/common/de/>\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: python 3.14.6 polib 1.2.0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "PRESSYN"
 msgstr "Drücke Y oder N."
@@ -1594,7 +1594,7 @@ msgid "PICKER_NOAUTOLOAD"
 msgstr "Autoload deaktivieren"
 
 msgid "PICKER_DONTASK"
-msgstr "Nicht nochmal fragen"
+msgstr "IWAD Auswahl überspringen"
 
 msgid "PICKER_LIGHTS"
 msgstr "Lichtdefinitionen"
@@ -1893,3 +1893,30 @@ msgstr "Diffusion"
 # Jargon.
 msgid "REVMNU_DENSITY"
 msgstr "Dichte"
+
+msgid "OPTVAL_DOSBOXOPL2"
+msgstr "DOSBox OPL2"
+
+msgid "OPTVAL_NUKEDOPL3FAST"
+msgstr "Nuked OPL3 Fast"
+
+msgid "OPTVAL_NUKEDOPL2"
+msgstr "Nuked OPL2"
+
+msgid "ADLVLMODEL_MS_ADLIB"
+msgstr "MS AdLib Treiber"
+
+msgid "ADLVLMODEL_OCONNEL"
+msgstr "Jamie O'Connel's FM Synth Treiber"
+
+msgid "ADLVLMODEL_IMF_CREATOR"
+msgstr "IMF Creator"
+
+msgid "OPTVAL_NUKEDCQM"
+msgstr "Nuked CQM (Creatives OPL3 klon)"
+
+msgid "MNU_SAVEMISSINGWADS"
+msgstr "Fehlende Inhalte"
+
+msgid "MNU_SAVEOLDVERSION"
+msgstr "Alte Engine version"

@@ -3432,6 +3432,9 @@ msgstr ""
 msgid "AUTOMAPMNU_SHOWMAPLABEL"
 msgstr ""
 
+msgid "AUTOMAPMNU_MATCHSTATUSBAR"
+msgstr ""
+
 msgid "AUTOMAPMNU_DRAWMAPBACK"
 msgstr ""
 
@@ -3442,6 +3445,21 @@ msgid "AUTOMAPMNU_SHOWTRIGGERLINES"
 msgstr ""
 
 msgid "AUTOMAPMNU_SHOWTHINGSPRITES"
+msgstr ""
+
+msgid "AUTOMAPMNU_SHOWSEENITEMS"
+msgstr ""
+
+msgid "AUTOMAPMNU_SHOWSEENMONSTERS"
+msgstr ""
+
+msgid "AUTOMAPMNU_SHOWSEENCORPSES"
+msgstr ""
+
+msgid "AUTOMAPMNU_SHOWSEENFRIENDLIES"
+msgstr ""
+
+msgid "AUTOMAPMNU_SHOWSEENDECORATIONS"
 msgstr ""
 
 msgid "AUTOMAPMNU_PTOVERLAY"
@@ -3835,6 +3853,9 @@ msgid "OPTVAL_WEAPONS"
 msgstr ""
 
 msgid "OPTVAL_BOTH"
+msgstr ""
+
+msgid "OPTVAL_MONSTERS"
 msgstr ""
 
 msgid "OPTVAL_ZDOOM"
@@ -5026,6 +5047,24 @@ msgstr ""
 msgid "CMPTMNU_AUTO"
 msgstr ""
 
+msgid "CMPTMNU_IGNOREWAD"
+msgstr ""
+
+msgid "CMPTMNU_MAP_YES"
+msgstr ""
+
+msgid "CMPTMNU_MAP_NO"
+msgstr ""
+
+msgid "CMPTMNU_AUTO_YES"
+msgstr ""
+
+msgid "CMPTMNU_MAP_YES_IGN"
+msgstr ""
+
+msgid "CMPTMNU_MAP_NO_IGN"
+msgstr ""
+
 msgid "DSPLYMNU_POWERUPFADE"
 msgstr ""
 
@@ -5033,6 +5072,9 @@ msgid "PICKER_PLAYERCLASS"
 msgstr ""
 
 msgid "OPTVAL_SBSLETTERBOX"
+msgstr ""
+
+msgid "CMPTMNU_NOCOUNTLOST"
 msgstr ""
 
 msgid "OPTVAL_DIRECTMIX"
@@ -5252,6 +5294,27 @@ msgid "TXT_OK"
 msgstr ""
 
 msgid "CMPTMNU_TRANSFERSECRET"
+msgstr ""
+
+msgid "CMPTMNU_HITSCANSWITCHES"
+msgstr ""
+
+msgid "CMPTMNU_MONSTERPROJLINES"
+msgstr ""
+
+msgid "CMPTMNU_INFINITEMELEE"
+msgstr ""
+
+msgid "CMPTMNU_BOOMUSEBLOCKING"
+msgstr ""
+
+msgid "CMPTMNU_BOOMSCROLLSTRICT"
+msgstr ""
+
+msgid "CMPTMNU_NOSOULCEILBOUNCE"
+msgstr ""
+
+msgid "CMPTMNU_GAPSQUEEZE"
 msgstr ""
 
 msgid "PICKER_THEME"

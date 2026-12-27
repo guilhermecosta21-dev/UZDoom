@@ -2,15 +2,15 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: 1.0\n"
-"PO-Revision-Date: 2026-08-10 23:42-0400\n"
-"Last-Translator: Marcus Minhorst <marcus.minhorst@gmail.com>\n"
+"PO-Revision-Date: 2026-09-27 14:51+0000\n"
+"Last-Translator: Tim Richter <raymond_fry@users.noreply.hosted.weblate.org>\n"
 "Language-Team: English <https://hosted.weblate.org/projects/uzdoom/zdoom-engine-strings/en/>\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: python 3.14.6 polib 1.2.0\n"
+"X-Generator: Weblate 2026.10.dev0\n"
 
 msgid "PRESSKEY"
 msgstr "Press a key."
@@ -95,7 +95,7 @@ msgstr ""
 
 msgid "QUITMSG2"
 msgstr ""
-"Let's beat it—this is turning\n"
+"Let's beat it — this is turning\n"
 "into a bloodbath!"
 
 msgid "QUITMSG3"
@@ -110,7 +110,7 @@ msgstr ""
 
 msgid "QUITMSG5"
 msgstr ""
-"Don't leave yet—there's a\n"
+"Don't leave yet — there's a\n"
 "demon around that corner!"
 
 msgid "QUITMSG6"
@@ -170,7 +170,7 @@ msgstr ""
 msgid "QUITMSG17"
 msgstr ""
 "But you're the hope\n"
-"—my only chance!!"
+"— my only chance!!"
 
 msgid "QUITMSG18"
 msgstr "Nobody walks out on Blackbird."
@@ -198,7 +198,7 @@ msgstr ""
 
 msgid "QUITMSG24"
 msgstr ""
-"Don't give up—the flemoids will\n"
+"Don't give up — the flemoids will\n"
 "get the upper hand!"
 
 msgid "QUITMSG25"
@@ -315,9 +315,8 @@ msgstr "All keys"
 msgid "TXT_CHEATIDDQD"
 msgstr "Trying to cheat, eh? Now you die!"
 
-#, fuzzy
 msgid "TXT_CHEATIDKFA"
-msgstr "Cheater—you don't deserve weapons"
+msgstr "Cheater — you don't deserve weapons"
 
 #, fuzzy
 msgid "TXT_CHEATARTIFACTS3"
@@ -4068,7 +4067,7 @@ msgstr "Sound Behavior"
 
 #, fuzzy
 msgid "CMPTMNU_SOUNDSLOTS"
-msgstr "Cripple sound for silent BFG trick"
+msgstr "Limit sound capabilities for silent BFG trick"
 
 #, fuzzy
 msgid "CMPTMNU_SILENTPICKUP"
@@ -4456,6 +4455,10 @@ msgid "AUTOMAPMNU_SHOWMAPLABEL"
 msgstr "Show map label"
 
 #, fuzzy
+msgid "AUTOMAPMNU_MATCHSTATUSBAR"
+msgstr "Match HUD Statusbar"
+
+#, fuzzy
 msgid "AUTOMAPMNU_DRAWMAPBACK"
 msgstr "Draw map background"
 
@@ -4470,6 +4473,26 @@ msgstr "Show trigger lines"
 #, fuzzy
 msgid "AUTOMAPMNU_SHOWTHINGSPRITES"
 msgstr "Show things as sprites"
+
+#, fuzzy
+msgid "AUTOMAPMNU_SHOWSEENITEMS"
+msgstr "Show items"
+
+#, fuzzy
+msgid "AUTOMAPMNU_SHOWSEENMONSTERS"
+msgstr "Show monsters"
+
+#, fuzzy
+msgid "AUTOMAPMNU_SHOWSEENCORPSES"
+msgstr "Show corpses"
+
+#, fuzzy
+msgid "AUTOMAPMNU_SHOWSEENFRIENDLIES"
+msgstr "Show friendly characters"
+
+#, fuzzy
+msgid "AUTOMAPMNU_SHOWSEENDECORATIONS"
+msgstr "Show decorations"
 
 #, fuzzy
 msgid "AUTOMAPMNU_PTOVERLAY"
@@ -4990,6 +5013,10 @@ msgstr "Weapons"
 #, fuzzy
 msgid "OPTVAL_BOTH"
 msgstr "Both"
+
+#, fuzzy
+msgid "OPTVAL_MONSTERS"
+msgstr "Monsters"
 
 msgid "OPTVAL_ZDOOM"
 msgstr "ZDoom"
@@ -6566,6 +6593,24 @@ msgstr "Haptic Feedback Options"
 msgid "CMPTMNU_AUTO"
 msgstr "Auto-detect compatibility settings"
 
+msgid "CMPTMNU_IGNOREWAD"
+msgstr "Ignore WAD compatibility settings"
+
+msgid "CMPTMNU_MAP_YES"
+msgstr "(WAD: Yes)"
+
+msgid "CMPTMNU_MAP_NO"
+msgstr "(WAD: No)"
+
+msgid "CMPTMNU_AUTO_YES"
+msgstr "(Auto: Yes)"
+
+msgid "CMPTMNU_MAP_YES_IGN"
+msgstr "(WAD: Yes, ignored)"
+
+msgid "CMPTMNU_MAP_NO_IGN"
+msgstr "(WAD: No, ignored)"
+
 #, fuzzy
 msgid "DSPLYMNU_POWERUPFADE"
 msgstr "Powerup tint intensity"
@@ -6577,6 +6622,9 @@ msgstr "Player Class"
 #, fuzzy
 msgid "OPTVAL_SBSLETTERBOX"
 msgstr "Side-by-side Letterboxed"
+
+msgid "CMPTMNU_NOCOUNTLOST"
+msgstr "Don't count Lost Souls towards monster count"
 
 #, fuzzy
 msgid "OPTVAL_DIRECTMIX"
@@ -6810,7 +6858,28 @@ msgid "TXT_OK"
 msgstr "OK"
 
 msgid "CMPTMNU_TRANSFERSECRET"
-msgstr "BOOM's floor changing special transfers secret."
+msgstr "BOOM's floor changing special transfers secret"
+
+msgid "CMPTMNU_HITSCANSWITCHES"
+msgstr "Only hitscans trigger shootable switches"
+
+msgid "CMPTMNU_MONSTERPROJLINES"
+msgstr "Doom II's monster projectiles trigger lines"
+
+msgid "CMPTMNU_INFINITEMELEE"
+msgstr "Infinite vertical melee range"
+
+msgid "CMPTMNU_BOOMUSEBLOCKING"
+msgstr "Special lines block <use> without PassUse"
+
+msgid "CMPTMNU_BOOMSCROLLSTRICT"
+msgstr "Use strict Boom scroller physics"
+
+msgid "CMPTMNU_NOSOULCEILBOUNCE"
+msgstr "Lost Souls don't bounce off ceilings"
+
+msgid "CMPTMNU_GAPSQUEEZE"
+msgstr "Use original Doom's angled-wall sliding"
 
 msgid "PICKER_THEME"
 msgstr "Theme"
