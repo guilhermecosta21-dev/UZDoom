@@ -35,9 +35,14 @@ static TArray<FString>  m_Extensions;
 RenderContext gl;
 static double realglversion;
 static bool bindless;
+static bool compat31Strict;
 
 FARG(glversion, "", "", "",
 	"");
+
+// When the GL 3.1 tier is selected on a driver that supports 3.3 or newer, pretend the optional
+// ARB extensions that back-port 3.2/3.3 features are missing, so every fallback path gets exercised.
+CVAR(Bool, gl_compat31_strict, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 
 //==========================================================================
 //
@@ -87,6 +92,10 @@ static bool CheckExtension(const char *ext)
 static void InitContext()
 {
 	gl.flags=0;
+	gl.compat31 = false;
+	compat31Strict = false;
+	gl.samplerObjects = gl.explicitLocations = gl.packedNormals = true;
+	gl.multisampleTextures = gl.syncObjects = gl.depthClamp = true;
 }
 
 //==========================================================================
@@ -118,10 +127,10 @@ void gl_LoadExtensions()
 	else
 	{
 		double v1 = strtod(version, NULL);
-		if (v1 >= 3.0 && v1 < 3.3)
+		if (v1 >= 3.0 && v1 < 3.1)
 		{
-			v1 = 3.3;	// promote '3' to 3.3 to avoid falling back to the legacy path.
-			version = "3.3";
+			v1 = 3.1;	// promote '3' to 3.1, the lowest version the compat31 tier supports.
+			version = "3.1";
 		}
 		if (realglversion < v1) version = glversion;
 		else Printf("Emulating OpenGL v %s\n", version);
@@ -129,10 +138,30 @@ void gl_LoadExtensions()
 
 	float gl_version = (float)strtod(version, NULL) + 0.01f;
 
-	// Don't even start if it's lower than 2.0 or no framebuffers are available (The framebuffer extension is needed for glGenerateMipmapsEXT!)
-	if (gl_version < 3.3f)
+	if (gl_version < 3.1f)
 	{
-		I_FatalError("Unsupported OpenGL version.\nAt least OpenGL 3.3 is required to run " GAMENAME ".\n");
+		I_FatalError("Unsupported OpenGL version.\nAt least OpenGL 3.1 is required to run " GAMENAME ".\n");
+	}
+
+	// The GL 3.1 tier is used when explicitly selected, or as a fallback when the driver is older than 3.3.
+	gl.compat31 = vid_preferbackend == BACKEND_OPENGL31 || gl_version < 3.3f;
+	if (gl.compat31 && vid_preferbackend != BACKEND_OPENGL31)
+	{
+		Printf(TEXTCOLOR_ORANGE "OpenGL %.1f is older than 3.3, enabling the OpenGL 3.1 compatibility tier.\n", gl_version);
+	}
+
+	if (gl.compat31)
+	{
+		// Only emulate missing extensions when the tier is forced on a driver that has all of them anyway.
+		compat31Strict = gl_compat31_strict && gl_version >= 3.3f;
+		auto supported = [&](float coreVersion, const char *ext) { return !compat31Strict && (gl_version >= coreVersion || CheckExtension(ext)); };
+
+		gl.samplerObjects = supported(3.3f, "GL_ARB_sampler_objects");
+		gl.explicitLocations = supported(3.3f, "GL_ARB_explicit_attrib_location");
+		gl.packedNormals = supported(3.3f, "GL_ARB_vertex_type_2_10_10_10_rev");
+		gl.multisampleTextures = supported(3.2f, "GL_ARB_texture_multisample");
+		gl.syncObjects = supported(3.2f, "GL_ARB_sync");
+		gl.depthClamp = supported(3.2f, "GL_ARB_depth_clamp");
 	}
 
 
@@ -208,6 +237,18 @@ void gl_PrintStartupLog()
 	for (unsigned i = 0; i < m_Extensions.Size(); i++)
 	{
 		Printf(PRINT_LOG, " %s", m_Extensions[i].GetChars());
+	}
+
+	if (gl.compat31)
+	{
+		auto yesno = [](bool b) { return b ? "yes" : "no (fallback)"; };
+		Printf("\nOpenGL 3.1 compatibility tier active%s\n", compat31Strict ? " (strict: optional extensions treated as missing)" : "");
+		Printf("  Sampler objects:       %s\n", yesno(gl.samplerObjects));
+		Printf("  Explicit locations:    %s\n", yesno(gl.explicitLocations));
+		Printf("  Packed normals:        %s\n", yesno(gl.packedNormals));
+		Printf("  Multisample textures:  %s\n", yesno(gl.multisampleTextures));
+		Printf("  Sync objects:          %s\n", yesno(gl.syncObjects));
+		Printf("  Depth clamp:           %s\n", yesno(gl.depthClamp));
 	}
 
 	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &v);

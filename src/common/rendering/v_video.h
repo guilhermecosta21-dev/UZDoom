@@ -71,6 +71,7 @@ enum {
 	BACKEND_OPENGL,
 	BACKEND_VULKAN,
 	BACKEND_OPENGLES,
+	BACKEND_OPENGL31,	// OpenGL backend restricted to GL 3.1 features (compat31 tier)
 	NUM_BACKEND,
 
 #if defined(VID_BACKEND)

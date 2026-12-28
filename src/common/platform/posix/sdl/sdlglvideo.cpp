@@ -438,7 +438,7 @@ DFrameBuffer *SDLVideo::CreateFrameBuffer ()
 	if (fb == nullptr)
 	{
 #ifdef HAVE_GLES2
-		if (vid_preferbackend != BACKEND_OPENGL)
+		if (vid_preferbackend != BACKEND_OPENGL && vid_preferbackend != BACKEND_OPENGL31)
 			fb = new OpenGLESRenderer::OpenGLFrameBuffer(0, vid_fullscreen);
 		else
 #endif

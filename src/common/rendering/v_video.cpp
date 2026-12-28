@@ -111,6 +111,9 @@ CUSTOM_CVAR(Int, vid_preferbackend, BACKEND_DEFAULT, CVAR_ARCHIVE | CVAR_GLOBALC
 	case BACKEND_OPENGL:
 		Printf("Selecting OpenGL backend...\n");
 		break;
+	case BACKEND_OPENGL31:
+		Printf("Selecting OpenGL 3.1 backend...\n");
+		break;
 	}
 
 	vid_shadersupport = self != BACKEND_OPENGLES;

@@ -83,13 +83,16 @@ SettingsPage::SettingsPage(LauncherWindow* launcher, const FStartupSelectionInfo
 	VulkanCheckbox = new CheckboxLabel(this);
 	OpenGLCheckbox = new CheckboxLabel(this);
 	GLESCheckbox = new CheckboxLabel(this);
+	GL31Checkbox = new CheckboxLabel(this);
 
 	OpenGLCheckbox->SetRadioStyle(true);
 	VulkanCheckbox->SetRadioStyle(true);
 	GLESCheckbox->SetRadioStyle(true);
-	OpenGLCheckbox->FuncChanged = [this](bool on) { if (on) { VulkanCheckbox->SetChecked(false); GLESCheckbox->SetChecked(false); }};
-	VulkanCheckbox->FuncChanged = [this](bool on) { if (on) { OpenGLCheckbox->SetChecked(false); GLESCheckbox->SetChecked(false); }};
-	GLESCheckbox->FuncChanged = [this](bool on) { if (on) { VulkanCheckbox->SetChecked(false); OpenGLCheckbox->SetChecked(false); }};
+	GL31Checkbox->SetRadioStyle(true);
+	OpenGLCheckbox->FuncChanged = [this](bool on) { if (on) { VulkanCheckbox->SetChecked(false); GLESCheckbox->SetChecked(false); GL31Checkbox->SetChecked(false); }};
+	VulkanCheckbox->FuncChanged = [this](bool on) { if (on) { OpenGLCheckbox->SetChecked(false); GLESCheckbox->SetChecked(false); GL31Checkbox->SetChecked(false); }};
+	GLESCheckbox->FuncChanged = [this](bool on) { if (on) { VulkanCheckbox->SetChecked(false); OpenGLCheckbox->SetChecked(false); GL31Checkbox->SetChecked(false); }};
+	GL31Checkbox->FuncChanged = [this](bool on) { if (on) { VulkanCheckbox->SetChecked(false); OpenGLCheckbox->SetChecked(false); GLESCheckbox->SetChecked(false); }};
 	switch (info.DefaultBackend)
 	{
 	case 0:
@@ -100,6 +103,9 @@ SettingsPage::SettingsPage(LauncherWindow* launcher, const FStartupSelectionInfo
 		break;
 	case 2:
 		GLESCheckbox->SetChecked(true);
+		break;
+	case 3:
+		GL31Checkbox->SetChecked(true);
 		break;
 	}
 #endif
@@ -218,6 +224,7 @@ void SettingsPage::SetValues(FStartupSelectionInfo& info) const
 	if (OpenGLCheckbox->GetChecked()) v = 0;
 	else if (VulkanCheckbox->GetChecked()) v = 1;
 	else if (GLESCheckbox->GetChecked()) v = 2;
+	else if (GL31Checkbox->GetChecked()) v = 3;
 	info.DefaultBackend = v;
 #endif
 #ifdef HAS_UPDATER
@@ -289,6 +296,7 @@ void SettingsPage::UpdateLanguage()
 	VulkanCheckbox->SetText(GStrings.GetString("OPTVAL_VULKAN"));
 	OpenGLCheckbox->SetText(GStrings.GetString("OPTVAL_OPENGL"));
 	GLESCheckbox->SetText(GStrings.GetString("OPTVAL_OPENGLES"));
+	GL31Checkbox->SetText("OpenGL 3.1");
 #endif
 #ifdef HAS_UPDATER
 	if(IsCurlLoaded())
@@ -377,6 +385,9 @@ void SettingsPage::OnGeometryChanged()
 
 	GLESCheckbox->SetFrameGeometry(x, y, 190.0, GLESCheckbox->GetPreferredHeight());
 	y += GLESCheckbox->GetPreferredHeight();
+
+	GL31Checkbox->SetFrameGeometry(x, y, 190.0, GL31Checkbox->GetPreferredHeight());
+	y += GL31Checkbox->GetPreferredHeight();
 #endif
 	const double backendsBottom = y;
 

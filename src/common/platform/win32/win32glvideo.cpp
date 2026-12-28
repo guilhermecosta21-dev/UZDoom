@@ -99,7 +99,7 @@ DFrameBuffer *Win32GLVideo::CreateFrameBuffer()
 	SystemGLFrameBuffer *fb;
 
 #ifdef HAVE_GLES2
-	if (vid_preferbackend != BACKEND_OPENGL)
+	if (vid_preferbackend != BACKEND_OPENGL && vid_preferbackend != BACKEND_OPENGL31)
 		fb = new OpenGLESRenderer::OpenGLFrameBuffer(m_hMonitor, vid_fullscreen);
 	else
 #endif
@@ -388,8 +388,9 @@ bool Win32GLVideo::InitHardware(HWND Window, int multisample)
 		if (myWglCreateContextAttribsARB != NULL)
 		{
 			// let's try to get the best version possible. Some drivers only give us the version we request
-			// which breaks all version checks for feature support. The highest used features we use are from version 4.4, and 3.3 is a requirement.
-			static int versions[] = { 46, 45, 44, 43, 42, 41, 40, 33, -1 };
+			// which breaks all version checks for feature support. The highest used features we use are from version 4.4, and 3.3 is a requirement
+			// (3.1 for the compat31 tier; profiles don't exist below 3.2 so the profile mask is ignored there).
+			static int versions[] = { 46, 45, 44, 43, 42, 41, 40, 33, 32, 31, -1 };
 
 			for (int i = 0; versions[i] > 0; i++)
 			{
