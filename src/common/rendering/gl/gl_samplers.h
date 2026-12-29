@@ -35,6 +35,21 @@ class FSamplerManager
 {
 	unsigned int mSamplers[NUMSAMPLERS];
 
+	// GL 3.1 without sampler objects: the sampler states are kept here and written into
+	// the texture objects themselves when they get bound (see ApplyToTexture).
+	struct SamplerParms
+	{
+		int wrapS = GL_REPEAT;
+		int wrapT = GL_REPEAT;
+		int minFilter = GL_NEAREST_MIPMAP_LINEAR;
+		int magFilter = GL_LINEAR;
+		float aniso = 1.f;
+	};
+	SamplerParms mParms[NUMSAMPLERS];
+	int mGeneration = 0;	// bumped whenever mParms change, so textures know to reapply them
+
+	void SetParameteri(int num, GLenum pname, int value);
+	void SetParameterf(int num, GLenum pname, float value);
 	void UnbindAll();
 
 public:
@@ -43,6 +58,7 @@ public:
 	~FSamplerManager();
 
 	uint8_t Bind(int texunit, int num, int lastval);
+	void ApplyToTexture(int texunit, unsigned int texid, int num, int &appliedNum, int &appliedGeneration);
 	void SetTextureFilterMode();
 
 

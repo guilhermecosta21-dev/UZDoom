@@ -70,10 +70,13 @@ void FGLPostProcessState::SaveTextureBindings(unsigned int numUnits)
 		glBindTexture(GL_TEXTURE_2D, 0);
 		textureBinding.Push(texture);
 
-		GLint sampler;
-		glGetIntegerv(GL_SAMPLER_BINDING, &sampler);
-		glBindSampler(i, 0);
-		samplerBinding.Push(sampler);
+		if (gl.samplerObjects)
+		{
+			GLint sampler;
+			glGetIntegerv(GL_SAMPLER_BINDING, &sampler);
+			glBindSampler(i, 0);
+			samplerBinding.Push(sampler);
+		}
 	}
 	glActiveTexture(GL_TEXTURE0);
 }

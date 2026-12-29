@@ -68,6 +68,8 @@ private:
 	unsigned int glBufferID = 0;
 	int glTextureBytes;
 	bool mipmapped = false;
+	int mAppliedSampler = -1;			// GL 3.1 without sampler objects: see FSamplerManager::ApplyToTexture
+	int mAppliedSamplerGeneration = -1;
 
 	int GetDepthBuffer(int w, int h);
 
