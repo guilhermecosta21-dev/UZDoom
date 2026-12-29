@@ -142,7 +142,9 @@ void FGLRenderBuffers::Setup(int width, int height, int sceneWidth, int sceneHei
 		I_FatalError("Requested invalid render buffer sizes: screen = %dx%d", width, height);
 
 	int samples = clamp((int)gl_multisample, 0, mMaxSamples);
-	bool needsSceneTextures = (gl_ssao != 0);
+	// Keep in sync with DFrameBuffer::SSAOAvailable, which can't be used here because 'screen' may not be set up yet.
+	bool ssaoBlocked = gl_ssao != 0 && gl_multisample > 1 && (gl.flags & RFL_NO_MULTISAMPLE_SSAO);
+	bool needsSceneTextures = (gl_ssao != 0) && !ssaoBlocked;
 
 	GLint activeTex;
 	GLint textureBinding;
@@ -152,6 +154,14 @@ void FGLRenderBuffers::Setup(int width, int height, int sceneWidth, int sceneHei
 
 	if (width != mWidth || height != mHeight)
 		CreatePipeline(width, height);
+
+	static bool ssaoBlockedNotified = false;
+	if (ssaoBlocked != ssaoBlockedNotified)
+	{
+		if (ssaoBlocked)
+			Printf(TEXTCOLOR_ORANGE "SSAO is disabled while multisampling is on: this OpenGL 3.1 driver has no multisample textures.\n");
+		ssaoBlockedNotified = ssaoBlocked;
+	}
 
 	if (width != mWidth || height != mHeight || mSamples != samples || mSceneUsesTextures != needsSceneTextures)
 		CreateScene(width, height, samples, needsSceneTextures);

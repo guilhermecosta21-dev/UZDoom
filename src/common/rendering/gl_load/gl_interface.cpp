@@ -158,7 +158,8 @@ void gl_LoadExtensions()
 
 		gl.samplerObjects = supported(3.3f, "GL_ARB_sampler_objects");
 		gl.packedNormals = supported(3.3f, "GL_ARB_vertex_type_2_10_10_10_rev");
-		gl.multisampleTextures = supported(3.2f, "GL_ARB_texture_multisample");
+		// GLSL 1.40 can only declare sampler2DMS through the extension, so it must be advertised even on 3.2+ drivers.
+		gl.multisampleTextures = !compat31Strict && CheckExtension("GL_ARB_texture_multisample");
 		gl.syncObjects = supported(3.2f, "GL_ARB_sync");
 		gl.depthClamp = supported(3.2f, "GL_ARB_depth_clamp");
 	}
@@ -210,6 +211,7 @@ void gl_LoadExtensions()
 		gl.glslversion = min(gl.glslversion, 1.41f);
 		gl.flags &= ~(RFL_SHADER_STORAGE_BUFFER | RFL_BUFFER_STORAGE);
 		if (compat31Strict) gl.flags &= ~RFL_INVALIDATE_BUFFER;
+		if (!gl.multisampleTextures) gl.flags |= RFL_NO_MULTISAMPLE_SSAO;
 	}
 
 	glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &v);

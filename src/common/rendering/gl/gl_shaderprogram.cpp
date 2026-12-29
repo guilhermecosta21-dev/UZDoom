@@ -274,6 +274,10 @@ FString FShaderProgram::PatchShader(ShaderType type, const FString &code, const 
 	int shaderVersion = min((int)round(gl.glslversion * 10) * 10, maxGlslVersion);
 	patchedCode.AppendFormat("#version %d\n", shaderVersion);
 
+	// The MULTISAMPLE variants of the SSAO shaders use sampler2DMS, which GLSL 1.40 only has through this extension.
+	if (gl.compat31 && gl.multisampleTextures)
+		patchedCode << "#extension GL_ARB_texture_multisample : enable\n";
+
 	// TODO: Find some way to add extension requirements to the patching
 	//
 	// #extension GL_ARB_uniform_buffer_object : require

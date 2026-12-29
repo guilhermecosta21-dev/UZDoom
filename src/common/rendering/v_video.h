@@ -65,6 +65,8 @@ enum EHWCaps
 	RFL_DEBUG = 128,
 	RFL_ATI_MEM = 256,
 	RFL_NV_MEM = 512,
+
+	RFL_NO_MULTISAMPLE_SSAO = 1024,	// SSAO can't read multisampled scene buffers (GL 3.1 without multisample textures)
 };
 
 enum {
@@ -251,6 +253,7 @@ public:
 	virtual IIndexBuffer *CreateIndexBuffer() { return nullptr; }
 	virtual IDataBuffer *CreateDataBuffer(int bindingpoint, bool ssbo, bool needsresize) { return nullptr; }
 	bool BuffersArePersistent() { return !!(hwcaps & RFL_BUFFER_STORAGE); }
+	bool SSAOAvailable(int samples) const { return samples <= 1 || !(hwcaps & RFL_NO_MULTISAMPLE_SSAO); }
 
 	// This is overridable in case Vulkan does it differently.
 	virtual bool RenderTextureIsFlipped() const
