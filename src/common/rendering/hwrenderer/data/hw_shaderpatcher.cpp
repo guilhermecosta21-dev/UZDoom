@@ -223,7 +223,7 @@ FString RemoveSamplerBindings(FString code, TArray<std::pair<FString, int>> &sam
 	return code;
 }
 
-FString RemoveLayoutLocationDecl(FString code, const char *inoutkeyword)
+FString RemoveLayoutLocationDecl(FString code, const char *inoutkeyword, TArray<std::pair<FString, int>> *locations)
 {
 	char *chars = code.LockBuffer();
 
@@ -262,6 +262,44 @@ FString RemoveLayoutLocationDecl(FString code, const char *inoutkeyword)
 		}
 		if (keywordFound && IsGlslWhitespace(chars[endIndex + i]))
 		{
+			if (locations)
+			{
+				// layout(location = N) in|out [qualifiers] type name[array];
+				const char *loc = chars + matchIndex + sizeof("layout(location") - 1;
+				while (IsGlslWhitespace(*loc))
+					loc++;
+
+				if (*loc == '=')
+				{
+					int location = (int)strtol(loc + 1, nullptr, 10);
+
+					ptrdiff_t declStart = endIndex + i;
+					ptrdiff_t nameEnd = declStart;
+					while (chars[nameEnd] != ';' && chars[nameEnd] != 0)
+						nameEnd++;
+
+					// skip trailing whitespace and an array size
+					while (nameEnd > declStart && IsGlslWhitespace(chars[nameEnd - 1]))
+						nameEnd--;
+					if (nameEnd > declStart && chars[nameEnd - 1] == ']')
+					{
+						while (nameEnd > declStart && chars[nameEnd - 1] != '[')
+							nameEnd--;
+						if (nameEnd > declStart)
+							nameEnd--;
+						while (nameEnd > declStart && IsGlslWhitespace(chars[nameEnd - 1]))
+							nameEnd--;
+					}
+
+					ptrdiff_t nameStart = nameEnd;
+					while (nameStart > declStart && !IsGlslWhitespace(chars[nameStart - 1]))
+						nameStart--;
+
+					if (nameEnd > nameStart)
+						locations->Push({ FString(chars + nameStart, nameEnd - nameStart), location });
+				}
+			}
+
 			// yes - replace declaration with spaces
 			for (auto ii = matchIndex; ii < endIndex; ii++)
 				chars[ii] = ' ';

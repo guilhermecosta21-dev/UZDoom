@@ -38,9 +38,9 @@ struct RenderContext
 
 	// OpenGL 3.1 compatibility tier. When compat31 is set, the features below
 	// must be checked before use; outside the tier they are always available.
+	// Shader in/out locations are always assigned with glBind*Location in this tier.
 	bool compat31;
 	bool samplerObjects;		// 3.3 / GL_ARB_sampler_objects
-	bool explicitLocations;		// 3.3 / GL_ARB_explicit_attrib_location
 	bool packedNormals;			// 3.3 / GL_ARB_vertex_type_2_10_10_10_rev
 	bool multisampleTextures;	// 3.2 / GL_ARB_texture_multisample
 	bool syncObjects;			// 3.2 / GL_ARB_sync

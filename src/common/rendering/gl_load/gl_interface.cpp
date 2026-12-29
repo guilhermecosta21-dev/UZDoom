@@ -94,7 +94,7 @@ static void InitContext()
 	gl.flags=0;
 	gl.compat31 = false;
 	compat31Strict = false;
-	gl.samplerObjects = gl.explicitLocations = gl.packedNormals = true;
+	gl.samplerObjects = gl.packedNormals = true;
 	gl.multisampleTextures = gl.syncObjects = gl.depthClamp = true;
 }
 
@@ -157,7 +157,6 @@ void gl_LoadExtensions()
 		auto supported = [&](float coreVersion, const char *ext) { return !compat31Strict && (gl_version >= coreVersion || CheckExtension(ext)); };
 
 		gl.samplerObjects = supported(3.3f, "GL_ARB_sampler_objects");
-		gl.explicitLocations = supported(3.3f, "GL_ARB_explicit_attrib_location");
 		gl.packedNormals = supported(3.3f, "GL_ARB_vertex_type_2_10_10_10_rev");
 		gl.multisampleTextures = supported(3.2f, "GL_ARB_texture_multisample");
 		gl.syncObjects = supported(3.2f, "GL_ARB_sync");
@@ -186,7 +185,7 @@ void gl_LoadExtensions()
 			gl.flags |= RFL_NO_CLIP_PLANES;	// gl_ClipDistance is horribly broken on ATI GL3 drivers for Windows.
 		}
 #endif
-		gl.glslversion = 3.31f;	// Force GLSL down to 3.3.
+		if (!gl.compat31) gl.glslversion = 3.31f;	// Force GLSL down to 3.3.
 	}
 	else if (gl_version >= 4.5f)
 	{
@@ -204,6 +203,14 @@ void gl_LoadExtensions()
 
 	if (gl_version >= 4.3f || CheckExtension("GL_ARB_invalidate_subdata")) gl.flags |= RFL_INVALIDATE_BUFFER;
 	if (gl_version >= 4.3f || CheckExtension("GL_KHR_debug")) gl.flags |= RFL_DEBUG;
+
+	if (gl.compat31)
+	{
+		// GLSL 1.40 is what GL 3.1 guarantees, and nothing from GL 4.x may be used in this tier.
+		gl.glslversion = min(gl.glslversion, 1.41f);
+		gl.flags &= ~(RFL_SHADER_STORAGE_BUFFER | RFL_BUFFER_STORAGE);
+		if (compat31Strict) gl.flags &= ~RFL_INVALIDATE_BUFFER;
+	}
 
 	glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &v);
 	gl.maxuniforms = v;
@@ -244,7 +251,6 @@ void gl_PrintStartupLog()
 		auto yesno = [](bool b) { return b ? "yes" : "no (fallback)"; };
 		Printf("\nOpenGL 3.1 compatibility tier active%s\n", compat31Strict ? " (strict: optional extensions treated as missing)" : "");
 		Printf("  Sampler objects:       %s\n", yesno(gl.samplerObjects));
-		Printf("  Explicit locations:    %s\n", yesno(gl.explicitLocations));
 		Printf("  Packed normals:        %s\n", yesno(gl.packedNormals));
 		Printf("  Multisample textures:  %s\n", yesno(gl.multisampleTextures));
 		Printf("  Sync objects:          %s\n", yesno(gl.syncObjects));

@@ -161,6 +161,11 @@ void FShaderProgram::Link(const char *name)
 		CompileShader(Vertex);
 		CompileShader(Fragment);
 
+		for (auto &loc : locationstobind[Vertex])
+			glBindAttribLocation(mProgram, loc.second, loc.first.GetChars());
+		for (auto &loc : locationstobind[Fragment])
+			glBindFragDataLocation(mProgram, loc.second, loc.first.GetChars());
+
 		glLinkProgram(mProgram);
 
 		GLint status = 0;
@@ -282,7 +287,17 @@ FString FShaderProgram::PatchShader(ShaderType type, const FString &code, const 
 	patchedCode << "precision highp float;\n";
 
 	patchedCode << "#line 1\n";
-	patchedCode << RemoveLayoutLocationDecl(code, type == Vertex ? "out" : "in");
+	if (gl.compat31)
+	{
+		// GLSL 1.40 has no explicit locations at all, so vertex inputs and fragment outputs get bound before linking.
+		locationstobind[type].Clear();
+		FString stripped = RemoveLayoutLocationDecl(code, type == Vertex ? "out" : "in");
+		patchedCode << RemoveLayoutLocationDecl(stripped, type == Vertex ? "in" : "out", &locationstobind[type]);
+	}
+	else
+	{
+		patchedCode << RemoveLayoutLocationDecl(code, type == Vertex ? "out" : "in");
+	}
 
 	if (maxGlslVersion < 420)
 	{

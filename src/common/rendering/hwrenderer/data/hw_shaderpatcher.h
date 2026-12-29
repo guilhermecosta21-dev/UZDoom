@@ -36,7 +36,9 @@
 
 FString RemoveLegacyUserUniforms(FString code);
 FString RemoveSamplerBindings(FString code, TArray<std::pair<FString, int>> &samplerstobind);	// For GL 3.3 compatibility which cannot declare sampler bindings in the sampler source.
-FString RemoveLayoutLocationDecl(FString code, const char *inoutkeyword);
+// If 'locations' is given, the name and location of every removed declaration is stored there, so the
+// locations can be assigned with glBindAttribLocation/glBindFragDataLocation instead (GL 3.1 compatibility).
+FString RemoveLayoutLocationDecl(FString code, const char *inoutkeyword, TArray<std::pair<FString, int>> *locations = nullptr);
 
 struct FDefaultShader
 {

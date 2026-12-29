@@ -455,6 +455,8 @@ bool FShader::Load(const char * name, const char * vert_prog_lump, const char * 
 
 	if ((gl.flags & RFL_SHADER_STORAGE_BUFFER) && screen->allowSSBO())
 		pre_placeholder << "#version 430 core\n#define SUPPORTS_SHADOWMAPS\n";
+	else if (gl.compat31)
+		pre_placeholder << "#version 140\n";
 	else
 		pre_placeholder << "#version 330 core\n";
 
@@ -594,6 +596,14 @@ bool FShader::Load(const char * name, const char * vert_prog_lump, const char * 
 		vp_comb.Substitute("gl_ClipDistance", "//");
 	}
 
+	// GLSL 1.40 has no explicit locations, so vertex inputs and fragment outputs get bound before linking.
+	TArray<std::pair<FString, int>> attribLocations, fragDataLocations;
+	if (gl.compat31)
+	{
+		vp_comb = RemoveLayoutLocationDecl(vp_comb, "in", &attribLocations);
+		fp_comb = RemoveLayoutLocationDecl(fp_comb, "out", &fragDataLocations);
+	}
+
 	hShader = glCreateProgram();
 	FGLDebug::LabelObject(GL_PROGRAM, hShader, name);
 
@@ -677,6 +687,11 @@ bool FShader::Load(const char * name, const char * vert_prog_lump, const char * 
 
 		glAttachShader(hShader, hVertProg);
 		glAttachShader(hShader, hFragProg);
+
+		for (auto &loc : attribLocations)
+			glBindAttribLocation(hShader, loc.second, loc.first.GetChars());
+		for (auto &loc : fragDataLocations)
+			glBindFragDataLocation(hShader, loc.second, loc.first.GetChars());
 
 		glLinkProgram(hShader);
 

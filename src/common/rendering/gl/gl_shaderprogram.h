@@ -70,6 +70,7 @@ private:
 	FString mShaderSources[NumShaderTypes];
 	FString mShaderNames[NumShaderTypes];
 	TArray<std::pair<FString, int>> samplerstobind;
+	TArray<std::pair<FString, int>> locationstobind[NumShaderTypes];	// GL 3.1: vertex inputs / fragment outputs
 };
 
 class FPresentShaderBase
