@@ -122,8 +122,12 @@ void OpenGLFrameBuffer::InitializeState()
 
 	gl_LoadExtensions();
 
-	mPipelineNbr = clamp(*gl_pipeline_depth, 1, HW_MAX_PIPELINE_BUFFERS);
-	mPipelineType = gl_pipeline_depth > 0;
+	// Pipelining the buffers needs fence syncs. Without them (GL 3.1 tier) every frame ends with glFinish instead.
+	const bool pipelined = gl_pipeline_depth > 0 && gl.syncObjects;
+	if (gl_pipeline_depth > 0 && !pipelined)
+		Printf(TEXTCOLOR_ORANGE "gl_pipeline_depth is ignored: this OpenGL 3.1 driver has no sync objects.\n");
+	mPipelineNbr = pipelined ? clamp(*gl_pipeline_depth, 1, HW_MAX_PIPELINE_BUFFERS) : 1;
+	mPipelineType = pipelined;
 
 	// Move some state to the framebuffer object for easier access.
 	hwcaps = gl.flags;
@@ -250,7 +254,7 @@ void OpenGLFrameBuffer::Swap()
 	bool swapbefore = gl_finishbeforeswap && camtexcount == 0;
 	Finish.Reset();
 	Finish.Clock();
-	if (gl_pipeline_depth < 1)
+	if (mPipelineType == 0)
 	{
 		if (swapbefore) glFinish();
 		FPSLimit();

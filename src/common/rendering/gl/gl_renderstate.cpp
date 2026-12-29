@@ -111,7 +111,22 @@ bool FGLRenderState::ApplyShader()
 	}
 
 	glVertexAttrib4fv(VATTR_COLOR, &mStreamData.uVertexColor.X);
-	glVertexAttrib4fv(VATTR_NORMAL, &mStreamData.uVertexNormal.X);
+	if (gl.packedNormals)
+	{
+		glVertexAttrib4fv(VATTR_NORMAL, &mStreamData.uVertexNormal.X);
+	}
+	else
+	{
+		// The normal attributes are packed ints in this case (see GLVertexBuffer::SetFormat), so the
+		// constant normal must be packed the same way as FModelVertex::SetNormal does it.
+		const auto &n = mStreamData.uVertexNormal;
+		int inx = clamp(int(n.X * 512), -512, 511);
+		int iny = clamp(int(n.Y * 512), -512, 511);
+		int inz = clamp(int(n.Z * 512), -512, 511);
+		int packed = ((inz & 1023) << 20) | ((iny & 1023) << 10) | (inx & 1023);
+		glVertexAttribI4i(VATTR_NORMAL, packed, 0, 0, 0);
+		glVertexAttribI4i(VATTR_NORMAL2, packed, 0, 0, 0);
+	}
 
 	activeShader->muDesaturation.Set(mStreamData.uDesaturationFactor);
 	activeShader->muFogEnabled.Set(fogset);

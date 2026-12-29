@@ -170,6 +170,9 @@ void GLBuffer::Resize(size_t newsize)
 
 void GLBuffer::GPUDropSync()
 {
+	if (!gl.syncObjects)
+		return;
+
 	if (mGLSync != NULL)
 	{
 		glDeleteSync(mGLSync);
@@ -180,6 +183,9 @@ void GLBuffer::GPUDropSync()
 
 void GLBuffer::GPUWaitSync()
 {
+	if (mGLSync == NULL)
+		return;
+
 	GLenum status = glClientWaitSync(mGLSync, GL_SYNC_FLUSH_COMMANDS_BIT, 1000 * 1000 * 50); // Wait for a max of 50ms...
 
 	if (status != GL_ALREADY_SIGNALED && status != GL_CONDITION_SATISFIED)
@@ -219,6 +225,15 @@ void GLVertexBuffer::SetFormat(int numBindingPoints, int numAttributes, size_t s
 			attrinf.bindingpoint = attrs[i].binding;
 			attrinf.normalize = VFmtToNormalize[attrs[i].format];
 			attrinf.integerType = VFmtToIntegerType[attrs[i].format];
+
+			if (attrs[i].format == VFmt_Packed_A2R10G10B10 && !gl.packedNormals)
+			{
+				// No GL_INT_2_10_10_10_REV: pass the packed value as a single int, the vertex shader unpacks it.
+				attrinf.format = GL_INT;
+				attrinf.size = 1;
+				attrinf.normalize = false;
+				attrinf.integerType = true;
+			}
 		}
 	}
 }

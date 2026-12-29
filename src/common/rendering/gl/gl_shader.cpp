@@ -473,9 +473,30 @@ bool FShader::Load(const char * name, const char * vert_prog_lump, const char * 
 
 	pre_placeholder << "layout(std140) uniform ViewpointUBO" << ShaderInputsOutputs::GenerateStruct<HWViewpointUniforms>() << ";\n";
 
+	FString vp_io = ShaderInputsOutputs::GenerateInputsOutputs(false, false, type, false, true);
+	if (gl.compat31 && !gl.packedNormals)
+	{
+		// Without GL_INT_2_10_10_10_REV the normals arrive as one packed int (see GLVertexBuffer::SetFormat).
+		// The patterns match the declarations written by GenerateInputsOutputs.
+		vp_io.Substitute(" vec4 aNormal;", " int aNormalPacked;");
+		vp_io.Substitute(" vec4 aNormal2;", " int aNormal2Packed;");
+		vp_io << R"(
+			vec4 Compat31UnpackNormal(int p)
+			{
+				int x = p & 1023; if (x >= 512) x -= 1024;
+				int y = (p >> 10) & 1023; if (y >= 512) y -= 1024;
+				int z = (p >> 20) & 1023; if (z >= 512) z -= 1024;
+				int w = (p >> 30) & 3; if (w >= 2) w -= 4;
+				return max(vec4(float(x) / 511.0, float(y) / 511.0, float(z) / 511.0, float(w)), vec4(-1.0));
+			}
+			#define aNormal Compat31UnpackNormal(aNormalPacked)
+			#define aNormal2 Compat31UnpackNormal(aNormal2Packed)
+		)";
+	}
+
 	FString vp_comb = defines;
 	vp_comb << i_data.GetChars();
-	vp_comb << ShaderInputsOutputs::GenerateInputsOutputs(false, false, type, false, true);
+	vp_comb << vp_io;
 	FString fp_comb = defines;
 	fp_comb << i_data.GetChars();
 	fp_comb << ShaderInputsOutputs::GenerateInputsOutputs(false, true, type, isGBuffer, true);
